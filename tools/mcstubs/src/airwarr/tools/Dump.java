@@ -39,12 +39,8 @@ public class Dump {
             Class<?>[] pt = anim.getParameterTypes();
             Object[] args = new Object[pt.length];
             for (int i = 0; i < pt.length; i++) {
-                String s = i < pos.size() ? pos.get(i) : "0";
-                if (pt[i] == int.class) args[i] = (int) Double.parseDouble(s);
-                else if (pt[i] == float.class) args[i] = Float.parseFloat(s);
-                else if (pt[i] == boolean.class) args[i] = Boolean.parseBoolean(s);
-                else if (pt[i] == double.class) args[i] = Double.parseDouble(s);
-                else throw new IllegalArgumentException("unsupported setupAnim parameter " + pt[i]);
+                String s = i < pos.size() ? pos.get(i) : (pt[i].isArray() ? "null" : "0");
+                args[i] = parse(pt[i], s);
             }
             anim.invoke(model, args);
         }
@@ -52,6 +48,19 @@ public class Dump {
     }
 
     static Object parse(Class<?> t, String s) {
+        if (t.isArray() && (s.equals("None") || s.equals("null"))) return null;
+        if (t == float[].class) {
+            String[] p = s.split(",");
+            float[] r = new float[p.length];
+            for (int i = 0; i < p.length; i++) r[i] = Float.parseFloat(p[i].trim());
+            return r;
+        }
+        if (t == boolean[].class) {
+            String[] p = s.split(",");
+            boolean[] r = new boolean[p.length];
+            for (int i = 0; i < p.length; i++) r[i] = Boolean.parseBoolean(p[i].trim());
+            return r;
+        }
         if (t == int.class) return (int) Double.parseDouble(s);
         if (t == float.class) return Float.parseFloat(s);
         if (t == boolean.class) return Boolean.parseBoolean(s);

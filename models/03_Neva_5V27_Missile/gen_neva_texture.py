@@ -459,6 +459,26 @@ def face_coords(b, face, W, H):
     return {'x': x1 - I, 'y': y0 + J}       # front
 
 
+def d_bands(axis, bands):
+    """Like d_zbands, along any part-local axis ('x', 'y' or 'z')."""
+    def f(img, rng, b, face):
+        W, H = img.size
+        c = face_coords(b, face, W, H)
+        if axis not in c:
+            return
+        a = np.array(img)
+        for (za, zb, rgb) in bands:
+            m = (c[axis] >= za) & (c[axis] < zb)
+            if m.any():
+                base = a[..., :3][m].astype(np.float32)
+                tint = np.array(rgb, np.float32)
+                lum = base.mean(-1, keepdims=True) / 160.0
+                a[..., :3][m] = np.clip(tint * (0.75 + 0.25 * lum), 0, 255).astype(np.uint8)
+        img.paste(Image.fromarray(a, 'RGBA'))
+    f.box_aware = True
+    return f
+
+
 def d_zbands(bands):
     """Paint rings around a body along Z: bands = [(z0, z1, rgb), ...] in part-local Z.  Works on every
     face whose texels vary with Z, so a ring continues seamlessly over several boxes."""
@@ -558,6 +578,8 @@ class Model:
         self.java_setup_anim = ''    # full setupAnim method source
         self.java_extra = ''         # extra methods
         self.java_constants = ''     # extra public constants (inserted after TEXTURE_FILE)
+        self.java_fields_extra = ''  # extra field declarations
+        self.java_ctor_extra = ''    # extra constructor statements (e.g. filling ModelPart arrays)
 
     # ----- parts -----
     def part(self, name, parent, pos=(0, 0, 0), rot_deg=(0, 0, 0), field=None, rot_rad=None):
@@ -653,6 +675,30 @@ class Model:
         sub.boxes = [b for b in self.boxes if b.part in keep]
         sub.shared_layout = True
         return sub
+
+    # ----- long-along-Z boxes: build them in a part rotated 90 deg about X (saves UV space) -----
+    ZL_FACE = {'up': 'front', 'down': 'back', 'xneg': 'xneg', 'xpos': 'xpos', 'front': 'down', 'back': 'up',
+               'sides': ('xneg', 'xpos', 'front', 'back'), 'all': FACES, 'x': ('xneg', 'xpos'),
+               'y': ('front', 'back'), 'z': ('up', 'down')}
+
+    def zlong_part(self, name, parent, pos=(0.0, 0.0, 0.0)):
+        """A helper part rotated +90 deg about X: local (x, Y, Z) shows up in the parent as (x, -Z, Y).
+        A box that is long along the parent's Z is long along local Y here, and a Minecraft UV island of
+        2*(d+w) x (d+h) is far smaller when the long side is h instead of d."""
+        return self.part(name, parent, pos=pos, rot_deg=(90.0, 0.0, 0.0))
+
+    def box_zl(self, part, p0, p1, mat, deco=None, label=None):
+        """Box given in the PARENT's coordinates of a zlong_part; face names in `deco` are the parent's too."""
+        x0, x1 = sorted((p0[0], p1[0]))
+        y0, y1 = sorted((p0[1], p1[1]))
+        z0, z1 = sorted((p0[2], p1[2]))
+        d2 = {}
+        for k, v in (deco or {}).items():
+            tgt = self.ZL_FACE[k]
+            for t in (tgt if isinstance(tgt, tuple) else (tgt,)):
+                d2.setdefault(t, [])
+                d2[t] += v if isinstance(v, list) else [v]
+        return self.box(part, (x0, z0, -y1), (x1, z1, -y0), mat, d2, label)
 
     # ----- UV layout -----
     def layout(self):
@@ -823,10 +869,14 @@ class JavaEmitter:
         fields = [p for p in (m.parts[n] for n in m.order) if p.field]
         field_lines = '\n'.join('    private final ModelPart %s;' % p.field for p in fields)
         ctor = []
+        if m.java_fields_extra:
+            field_lines += '\n' + m.java_fields_extra.rstrip()
         for p in fields:
             chain = self.path(p.name)
             expr = 'root' + ''.join('.getChild("%s")' % c for c in chain)
             ctor.append('        this.%s = %s;' % (p.field, expr))
+        if m.java_ctor_extra:
+            ctor.append(m.java_ctor_extra.rstrip())
         n_boxes = len(m.boxes)
         n_parts = len(m.order) - 1
         src = '''package %(pkg)s;

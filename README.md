@@ -23,7 +23,7 @@
 | 01 | Oerlikon Revolver Gun Mk3 | ✅ готово (146 кубов, 36 частей) |
 | 02 | S-125 Launcher 5П73 | ✅ готово (156 кубов, 60 частей) |
 | 03 | Neva 5V27 Missile + Booster | ✅ готово (`NevaMissileModel` 66 кубов, `NevaBoosterModel` 40 кубов, общая текстура) |
-| 04 | NASAMS Launcher | ⏳ |
+| 04 | NASAMS Launcher | ✅ готово (206 кубов, 60 частей, 12 крышек, ракеты в каналах) |
 | 05 | AIM-120A Missile | ⏳ |
 | 06 | Mk70 PDS | ⏳ |
 | 07 | Tomahawk Missile | ⏳ |
