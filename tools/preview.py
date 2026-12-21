@@ -173,7 +173,7 @@ def mc_light(n):
     return min(1.0, 0.4 + a)
 
 
-def render(tree, tex_img, yaw, pitch, size=(900, 700), fit=None, ss=2, ground=True, sun=(0.45, 1.0, 0.3)):
+def render(tree, tex_img, yaw, pitch, size=(900, 700), fit=None, ss=2, ground=True, sun=(0.45, 1.0, 0.3), ground_hole=None):
     quads = collect(tree)
     texs = tex_img if isinstance(tex_img, dict) else {0: tex_img}
     texs = {k: np.array(v.convert('RGBA')) for k, v in texs.items()}
@@ -207,6 +207,9 @@ def render(tree, tex_img, yaw, pitch, size=(900, 700), fit=None, ss=2, ground=Tr
             depth = t
             ok = depth > -1e5
             gxw, gzw = P[..., 0], P[..., 2]
+            if ground_hole is not None:       # an excavated pit (underground models): no ground over the footprint
+                hx0, hx1, hz0, hz1 = ground_hole
+                ok &= ~((gxw > hx0) & (gxw < hx1) & (gzw > hz0) & (gzw < hz1))
             # model origin is at the centre of a block: block borders at +-8, +-24 ... px
             fx = np.mod(gxw + 8, 16)
             fz = np.mod(gzw + 8, 16)

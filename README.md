@@ -28,7 +28,7 @@
 | 06 | Mk 70 PDS (Mk 41 в контейнере) | ✅ готово (153 куба, 42 части, 4 фазы раскрытия) |
 | 07 | BGM-109 Tomahawk + Mk 106 | ✅ готово (`TomahawkMissileModel` 46 кубов, `TomahawkBoosterModel` 13, крылья со стреловидностью вперёд 16°, влезает в ячейки Mk 41) |
 | 08 | GhostEye MR (RTX) | ✅ готово (130 кубов, поворот ФАР 360° без пересечений, эмиссивные LED) |
-| 09 | VLS Silo | ⏳ |
+| 09 | VLS Silo (подземная, 8 ячеек) | ✅ готово (188 кубов, полые восьмигранные трубы глубиной 94 px, уходит на 144 px под землю) |
 | 10 | Kalibr 3M14 | ⏳ |
 | 11 | Trembita Missile | ⏳ |
 | 12 | Trembita Launcher | ⏳ |
@@ -75,6 +75,13 @@ translate(RAIL_X_PX[i], PIVOT_Y_PX, 0)  ->  xRot(pitch)  ->  translate(0, MISSIL
 и проверяет, что они ничего не задевают, пока вежа поднимается (0…100 %). Результат:
 `models/07_Tomahawk_Missile/preview/in_mk70.png`. Посадка в ячейку `i` (пространство `tower_assembly`):
 `(CELL_X_PX[i], -57, CELL_Z_PX[i] - TomahawkMissileModel.AXIS_Y_PX)` с `xRot = +90°`.
+
+### Tomahawk в шахте VLS
+
+`tools/scene_vls.py` ставит 8 сложенных `TomahawkMissileModel` в трубы `VlsSiloModel` (встроенные ракеты выключены)
+и проверяет их при закрытых и открытых люках. Результат: `models/07_Tomahawk_Missile/preview/in_vls.png`.
+Посадка в трубу `i`: `(COL_X_PX[i % 2], 29, ROW_Z_PX[i / 2] - TomahawkMissileModel.AXIS_Y_PX)` с `xRot = +90°`
+(нос на Y = +4, на 6 px ниже люка).
 
 ## Сборка и проверки
 

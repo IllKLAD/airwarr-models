@@ -118,15 +118,21 @@ def uv_sheet(model, tex):
 def check_and_render(m, dumps, poses, tex, prev, suffix):
     hero = dumps['hero']
     assert hero['cubes'] == len(m.boxes), (hero['cubes'], len(m.boxes))
-    # ground: nothing below Y = 0 in any pose, and the model stands on Y = 0
-    for name, t in dumps.items():
-        lo, hi = preview.bounds(t)
-        assert lo[1] > -1e-3, ('%s: geometry below ground, world min Y = %.3f px' % (name, lo[1]))
-    lo, hi = preview.bounds(hero)
-    if getattr(m, 'ground_contact', True):
-        assert abs(lo[1]) < 1e-3, ('model does not stand on Y = 0', lo[1])
-    print('%s ground OK: min Y = 0 in hero pose, nothing below Y = 0 in %d poses; hero size %.1f x %.1f x %.1f px (X/Y/Z)' % (
-        m.class_name, len(dumps), hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]))
+    underground = getattr(m, 'underground', False)
+    if underground:
+        lo, hi = preview.bounds(hero)
+        print('%s is an underground model (goes below Y = 0 by design): ground check skipped; size %.1f x %.1f x %.1f px' % (
+            m.class_name, hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]))
+    else:
+        # ground: nothing below Y = 0 in any pose, and the model stands on Y = 0
+        for name, t in dumps.items():
+            lo, hi = preview.bounds(t)
+            assert lo[1] > -1e-3, ('%s: geometry below ground, world min Y = %.3f px' % (name, lo[1]))
+        lo, hi = preview.bounds(hero)
+        if getattr(m, 'ground_contact', True):
+            assert abs(lo[1]) < 1e-3, ('model does not stand on Y = 0', lo[1])
+        print('%s ground OK: min Y = 0 in hero pose, nothing below Y = 0 in %d poses; hero size %.1f x %.1f x %.1f px (X/Y/Z)' % (
+            m.class_name, len(dumps), hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]))
     labels = {}
     for b in m.boxes:
         labels.setdefault(b.part, []).append(b.label)
@@ -139,26 +145,35 @@ def check_and_render(m, dumps, poses, tex, prev, suffix):
     print('%s Z-fighting OK: no coplanar overlapping same-facing faces in %d poses' % (m.class_name, len(dumps)))
 
     views = [(35, 24, 'front 3/4'), (-35, 24, 'front 3/4'), (145, 24, 'rear 3/4'), (-90, 10, 'side')]
-    _, fit = preview.render(hero, tex, 35, 24, size=(900, 700), ss=1)
+    gnd = not underground
+    _, fit = preview.render(hero, tex, 35, 24, size=(900, 700), ss=1, ground=gnd)
     imgs = []
     for yaw, pitch, name in views:
-        im, _ = preview.render(hero, tex, yaw, pitch, size=(900, 700), fit=fit)
+        im, _ = preview.render(hero, tex, yaw, pitch, size=(900, 700), fit=fit, ground=gnd)
         imgs.append(preview.label(im, '%s%s  (yaw %d, pitch %d)' % (suffix and m.class_name + '  ', name, yaw, pitch)))
     preview.grid(imgs, 2).save(os.path.join(prev, 'views_4%s.png' % suffix))
     stage_names = [k for k in poses if k.startswith('stage')]
     if stage_names:
         st = []
         for k in stage_names:
-            im, _ = preview.render(dumps[k], tex, 35, 24, size=(600, 480), fit=(fit[0], fit[1] * 600 / 900))
+            im, _ = preview.render(dumps[k], tex, 35, 24, size=(600, 480), fit=(fit[0], fit[1] * 600 / 900), ground=gnd)
             st.append(preview.label(im, k + '  ' + str(poses[k]), size=18))
         preview.grid(st, len(st)).save(os.path.join(prev, 'stages%s.png' % suffix))
     extra = [k for k in poses if k not in stage_names and k != 'hero']
     if extra:
         ex = []
         for k in extra:
-            im, _ = preview.render(dumps[k], tex, 40, 20, size=(900, 700), fit=fit)
+            im, _ = preview.render(dumps[k], tex, 40, 20, size=(900, 700), fit=fit, ground=gnd)
             ex.append(preview.label(im, k + ': ' + ' '.join(str(a) for a in poses[k])))
         preview.grid(ex, len(ex) if len(ex) <= 2 else 2).save(os.path.join(prev, 'poses%s.png' % suffix))
+    if underground:
+        # what you see in the world: only the surface plate above the ground
+        sv = []
+        hole = getattr(m, 'ground_hole', None)
+        for yaw, pitch in ((35, 35), (-20, 60)):
+            im, _ = preview.render(hero, tex, yaw, pitch, size=(900, 700), ground=True, ground_hole=hole)
+            sv.append(preview.label(im, 'in the world (ground at Y = 0), yaw %d pitch %d' % (yaw, pitch)))
+        preview.grid(sv, 2).save(os.path.join(prev, 'surface%s.png' % suffix))
 
 
 def main(model_dir):

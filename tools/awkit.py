@@ -632,12 +632,22 @@ class Model:
         self.box(name, (x0, y0, 0.0), (x1, y1, L), mat, deco, label=name)
         return name, L
 
-    def bar(self, name, parent, p0, p1, size, mat, deco=None, snap='floor', shift=(0.0, 0.0), size_y=None):
+    def bar(self, name, parent, p0, p1, size, mat, deco=None, snap='floor', shift=(0.0, 0.0), size_y=None, axis='z'):
         """Square bar from point p0 towards p1 (parent-local coordinates), as a rotated part.
-        Local +Z runs along the bar; `shift` moves it sideways in local X/Y (to keep crossing bars apart)."""
+        axis='z': local +Z runs along the bar, `shift` moves it in local X/Y (to keep crossing bars apart).
+        axis='y': local +Y runs along the bar (a much smaller UV island for long bars), `shift` is local X/Z."""
         dx, dy, dz = (p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2])
         ln = math.sqrt(dx * dx + dy * dy + dz * dz)
         L = (math.ceil(ln * 2 - 1e-6) if snap == 'ceil' else math.floor(ln * 2 + 1e-6)) / 2.0
+        if axis == 'y':
+            # Ry(yaw) * Rx(pitch) * (0, 1, 0) == (sin p sin yaw, cos p, sin p cos yaw) == d / |d|
+            pitch = math.acos(max(-1.0, min(1.0, dy / ln)))
+            yaw = math.atan2(dx, dz) if abs(dx) + abs(dz) > 1e-9 else 0.0
+            self.part(name, parent, tuple(p0), rot_rad=(pitch, yaw, 0.0))
+            sz = size if size_y is None else size_y
+            self.box(name, (-size / 2 + shift[0], 0.0, -sz / 2 + shift[1]), (size / 2 + shift[0], L, sz / 2 + shift[1]),
+                     mat, deco, label=name)
+            return name, L
         pitch = math.asin(max(-1.0, min(1.0, -dy / ln)))
         yaw = math.atan2(dx, dz)
         self.part(name, parent, tuple(p0), rot_rad=(pitch, yaw, 0.0))
