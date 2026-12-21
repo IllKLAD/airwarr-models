@@ -327,9 +327,44 @@ def _ccw(poly):
     return poly if s > 0 else list(reversed(poly))
 
 
+def collect_cubes(tree):
+    """World matrix + dims of every visible cube (for occlusion tests)."""
+    out = []
+
+    def walk(node, M):
+        if not node['visible']:
+            return
+        x, y, z, xr, yr, zr = node['pose']
+        M2 = M @ mat4(None, (x, y, z)) @ mat4(rot_zyx(xr, yr, zr))
+        Minv = np.linalg.inv(M2)
+        for (u, v, cx, cy, cz, w, h, d) in node['cubes']:
+            out.append((Minv, cx, cy, cz, w, h, d))
+        for c in node['children']:
+            walk(c, M2)
+
+    walk(tree['root'], mat4(np.diag([-1.0, -1.0, 1.0])))
+    return out
+
+
+def _occluded(p, n, cubes, eps=0.02):
+    """A face point is invisible if just in front of it there is the inside of another cube, or the ground."""
+    q = p + n * eps
+    if q[1] < 0.0 and n[1] < -0.9:
+        return True
+    q4 = np.array([q[0], q[1], q[2], 1.0])
+    for (Minv, x, y, z, w, h, d) in cubes:
+        l = Minv @ q4
+        if x + 1e-4 < l[0] < x + w - 1e-4 and y + 1e-4 < l[1] < y + h - 1e-4 and z + 1e-4 < l[2] < z + d - 1e-4:
+            return True
+    return False
+
+
 def zfight_check(tree, min_area=0.01):
-    """Coplanar, same-facing, overlapping faces of different cubes => Z-fighting.  Returns list of hits."""
+    """Coplanar, same-facing, overlapping faces of different cubes => Z-fighting.
+    Overlaps that are completely buried inside another cube (or face the ground at Y = 0) are invisible and skipped.
+    Returns list of hits."""
     quads = collect(tree)
+    cubes = collect_cubes(tree)
     info = []
     for i, (P, _, c, key) in enumerate(quads):
         n = np.cross(P[1] - P[0], P[3] - P[0])
@@ -357,7 +392,16 @@ def zfight_check(tree, min_area=0.01):
             B = _ccw([(p @ e1, p @ e2) for p in Pb])
             inter = _clip(A, B)
             if len(inter) >= 3 and _area(inter) > min_area:
-                hits.append((ca, cb, _area(inter)))
+                c2 = np.mean(np.array(inter), 0)
+                pts2 = [c2] + [c2 + 0.85 * (np.array(v) - c2) for v in inter]
+                visible = False
+                for (s1, s2) in pts2:
+                    p3 = e1 * s1 + e2 * s2 + na * da
+                    if not _occluded(p3, na, cubes):
+                        visible = True
+                        break
+                if visible:
+                    hits.append((ca, cb, _area(inter)))
     return hits
 
 

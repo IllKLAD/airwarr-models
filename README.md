@@ -21,7 +21,7 @@
 | # | Модель | Статус |
 |---|---|---|
 | 01 | Oerlikon Revolver Gun Mk3 | ✅ готово (146 кубов, 36 частей) |
-| 02 | S-125 Launcher | ⏳ |
+| 02 | S-125 Launcher 5П73 | ✅ готово (156 кубов, 60 частей) |
 | 03 | Neva 5V27 Missile | ⏳ |
 | 04 | NASAMS Launcher | ⏳ |
 | 05 | AIM-120A Missile | ⏳ |

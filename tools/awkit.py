@@ -166,7 +166,17 @@ FONT = {
     '-': ["000", "000", "111", "000", "000"], '/': ["001", "001", "010", "100", "100"],
     '.': ["0", "0", "0", "0", "1"], ':': ["0", "1", "0", "1", "0"], ' ': ["00", "00", "00", "00", "00"],
     '+': ["000", "010", "111", "010", "000"], '!': ["1", "1", "1", "0", "1"],
+    # Cyrillic
+    'П': ["111", "101", "101", "101", "101"], 'Л': ["011", "101", "101", "101", "101"],
+    'Д': ["0110", "0110", "1010", "1111", "1001"], 'Г': ["111", "100", "100", "100", "100"],
+    'И': ["1001", "1011", "1101", "1001", "1001"], 'Б': ["111", "100", "110", "101", "110"],
+    'У': ["101", "101", "011", "001", "110"], 'Ф': ["010", "111", "111", "010", "010"],
+    'Я': ["011", "101", "011", "101", "101"], 'Ж': ["10101", "10101", "01110", "10101", "10101"],
+    'Ш': ["10101", "10101", "10101", "10101", "11111"], 'Ц': ["1010", "1010", "1010", "1111", "0001"],
+    'Ч': ["101", "101", "011", "001", "001"], 'Ы': ["10001", "10001", "11101", "10101", "11101"],
 }
+for _lat, _cyr in zip('ABCEHKMOPTX', 'АВСЕНКМОРТХ'):
+    FONT[_cyr] = FONT[_lat]
 
 
 def text_width(s):
@@ -479,7 +489,8 @@ class Model:
         self.part('root', None)
         self.java_fields = []        # extra field lines
         self.java_setup_anim = ''    # full setupAnim method source
-        self.java_extra = ''         # extra methods / constants
+        self.java_extra = ''         # extra methods
+        self.java_constants = ''     # extra public constants (inserted after TEXTURE_FILE)
 
     # ----- parts -----
     def part(self, name, parent, pos=(0, 0, 0), rot_deg=(0, 0, 0), field=None, rot_rad=None):
@@ -536,6 +547,20 @@ class Model:
         self.part(name, parent, (0.0, a[0], a[1]), rot_rad=(th, 0.0, 0.0))
         y0, y1 = (0.0, thick) if side > 0 else (-thick, 0.0)
         self.box(name, (x0, y0, 0.0), (x1, y1, L), mat, deco, label=name)
+        return name, L
+
+    def bar(self, name, parent, p0, p1, size, mat, deco=None, snap='floor', shift=(0.0, 0.0), size_y=None):
+        """Square bar from point p0 towards p1 (parent-local coordinates), as a rotated part.
+        Local +Z runs along the bar; `shift` moves it sideways in local X/Y (to keep crossing bars apart)."""
+        dx, dy, dz = (p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2])
+        ln = math.sqrt(dx * dx + dy * dy + dz * dz)
+        L = (math.ceil(ln * 2 - 1e-6) if snap == 'ceil' else math.floor(ln * 2 + 1e-6)) / 2.0
+        pitch = math.asin(max(-1.0, min(1.0, -dy / ln)))
+        yaw = math.atan2(dx, dz)
+        self.part(name, parent, tuple(p0), rot_rad=(pitch, yaw, 0.0))
+        sy = size if size_y is None else size_y
+        self.box(name, (-size / 2 + shift[0], -sy / 2 + shift[1], 0.0), (size / 2 + shift[0], sy / 2 + shift[1], L),
+                 mat, deco, label=name)
         return name, L
 
     # ----- UV layout -----
@@ -732,7 +757,7 @@ import net.minecraft.client.model.geom.builders.PartDefinition;
  */
 public class %(cls)s {
     public static final String TEXTURE_FILE = "%(tex)s";
-
+%(consts)s
     private final ModelPart root;
 %(fields)s
 
@@ -757,7 +782,7 @@ public class %(cls)s {
 %(extra)s}
 ''' % dict(pkg=self.package, title=m.title, nb=n_boxes, np=n_parts, tex=m.texture, script=m.script,
            cls=m.class_name, fields=field_lines, ctor='\n'.join(ctor), body=self.body_layer(),
-           anim=m.java_setup_anim.rstrip(), extra=m.java_extra)
+           anim=m.java_setup_anim.rstrip(), extra=m.java_extra, consts=m.java_constants)
         return src
 
 
