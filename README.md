@@ -1,1 +1,68 @@
 # airwarr-models
+
+Нативные 3D-модели и текстуры для мода **Air Warr** (Minecraft 1.21.1, NeoForge 21.1.176, Java 21).
+Одна папка = одна модель, делаются по одной.
+
+Каждая модель строится из **одной таблицы кубов** (`BOXES`) в `model_*.py`. Из неё генерируется всё остальное:
+
+| Файл | Что это |
+|---|---|
+| `XxxModel.java` | готовый класс `package com.airwarr.client.model;` (`MeshDefinition` / `CubeListBuilder` / `LayerDefinition`, без GeckoLib, без `extends Model`, без импортов других классов мода, только `PartPose.ZERO` / `offset` / `offsetAndRotation`) |
+| `gen_*_texture.py` | **автономный** скрипт (нужны только Pillow + numpy): `python3 gen_*_texture.py` пишет PNG, с ключом `--java` заново пишет и `.java` |
+| `*.png` | текстура 1024×1024 (`SCALE = 2`) для UV-пространства 512×512, у каждого куба свой UV-островок (зазор 2 px) |
+| `preview/views_4.png` | рендер с 4 ракурсов |
+| `preview/stages.png` | этапы сборки (`stage` 1…4) |
+| `preview/poses.png` | дополнительные позы `setupAnim` (наведение, откат, поворот радара) |
+| `preview/uv_layout.png` | текстура с контурами всех граней |
+| `reference/` | исходное фото и `PROMPT.txt` |
+
+## Прогресс
+
+| # | Модель | Статус |
+|---|---|---|
+| 01 | Oerlikon Revolver Gun Mk3 | ✅ готово (146 кубов, 36 частей) |
+| 02 | S-125 Launcher | ⏳ |
+| 03 | Neva 5V27 Missile | ⏳ |
+| 04 | NASAMS Launcher | ⏳ |
+| 05 | AIM-120A Missile | ⏳ |
+| 06 | Mk70 PDS | ⏳ |
+| 07 | Tomahawk Missile | ⏳ |
+| 08 | GhostEye MR | ⏳ |
+| 09 | VLS Silo | ⏳ |
+| 10 | Kalibr 3M14 | ⏳ |
+| 11 | Trembita Missile | ⏳ |
+| 12 | Trembita Launcher | ⏳ |
+| 13 | Igla 9K38 Launcher | ⏳ |
+| 14 | Igla 9M39 Missile | ⏳ |
+| 15 | UAV Tablet | ⏳ |
+| 16 | Air-raid Siren Pole | ⏳ |
+| 17 | Air-raid Siren Speaker | ⏳ |
+| 18 | QBOND 888 | ⏳ |
+| 19 | FP-2 Drone | ⏳ |
+| 20 | FP-5 Flamingo Missile | ⏳ |
+| 21 | FP-5 Flamingo Launcher | ⏳ |
+| 22 | SM-6 Missile (без фото) | ⏳ |
+| 23 | Shahed-136 (без фото) | ⏳ |
+| 24 | AD Command Desk 4×1 (без фото) | ⏳ |
+| 25 | Command Table (без фото) | ⏳ |
+| 26 | Repair Kit (без фото) | ⏳ |
+| 27 | Orlan-10 (без фото) | ⏳ |
+
+AN/TPY-2 уже готов в моде, здесь его нет.
+
+## Сборка и проверки
+
+```
+python3 tools/build.py models/01_RevolverMk3
+```
+
+`tools/build.py` при каждой сборке:
+
+1. раскладывает UV и проверяет (`assert`): 0 перекрытий, 0 выходов за 512×512, у каждого куба свой островок;
+2. пишет `.png`, `.java` и автономный `gen_*_texture.py`, потом запускает этот скрипт отдельно и сверяет, что PNG и Java совпадают байт в байт;
+3. компилирует `.java` (`javac --release 21 -Xlint:all -Werror`) с заглушками API Minecraft 1.21.1 из `tools/mcstubs`;
+4. запускает класс так же, как игра (`createBodyLayer()` → `bakeRoot()` → `new XxxModel(root)` → `setupAnim(...)`), и выгружает дерево частей;
+5. проверяет на этом дереве: модель стоит на `Y = 0`, ни в одной позе ничего не уходит ниже земли, нет совпадающих перекрывающихся граней (Z-fighting);
+6. рендерит превью **из того, что построил Java-код**. Рендерер `tools/preview.py` повторяет 1:1 раскладку граней `ModelPart.Cube`, порядок поворотов `translateAndRotate` (ZYX) и `scale(-1, -1, 1)`.
+
+Координаты: `Y = 0` это земля, отрицательный `Y` идёт вверх (−16 px = +1 блок), `+Z` вперёд, `+X` вправо.
