@@ -50,6 +50,9 @@ if __name__ == '__main__':
     tex = MODEL.paint()
     assert tex.size == (UV * SCALE, UV * SCALE)
     tex.save(os.path.join(out, MODEL.texture))
+    for _v in MODEL.variants:
+        MODEL.paint(variant=_v).save(os.path.join(out, _v))
+        print('variant ->', _v)
     print('cubes: %d, parts: %d, UV islands: 0 overlaps, inside %dx%d (rows used: %d)' % (
         len(MODEL.boxes), len(MODEL.order) - 1, UV, UV, MODEL.uv_usage()))
     print('texture ->', MODEL.texture, tex.size)
@@ -119,7 +122,16 @@ def check_and_render(m, dumps, poses, tex, prev, suffix):
     hero = dumps['hero']
     assert hero['cubes'] == len(m.boxes), (hero['cubes'], len(m.boxes))
     underground = getattr(m, 'underground', False)
-    if underground:
+    if getattr(m, 'free_floating', False):
+        # a part whose coordinates are fixed by the mod (e.g. a missile axis on Y = 0): no ground rule;
+        # the previews lift it so it rests on the preview ground
+        lo, hi = preview.bounds(hero)
+        lift = lo[1]
+        for t in dumps.values():
+            t['root']['pose'][1] += lift
+        print('%s is free-floating (coordinates fixed by its contract), previews lifted by %.2f px; size %.1f x %.1f x %.1f px' % (
+            m.class_name, -lift, hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]))
+    elif underground:
         lo, hi = preview.bounds(hero)
         print('%s is an underground model (goes below Y = 0 by design): ground check skipped; size %.1f x %.1f x %.1f px' % (
             m.class_name, hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]))
@@ -188,6 +200,11 @@ def main(model_dir):
     for lb, face, fn in m.skipped_deco:
         print('  note: pattern %s does not fit %s.%s (face too small), base material kept' % (fn, lb, face))
     tex.save(os.path.join(model_dir, m.texture))
+    variant_tex = {}
+    for v in m.variants:
+        variant_tex[v] = m.paint(variant=v)
+        variant_tex[v].save(os.path.join(model_dir, v))
+        print('texture variant %s painted on the same UV layout' % v)
     java_paths = []
     for mm in [m] + extras:
         jp = os.path.join(model_dir, mm.class_name + '.java')
@@ -209,6 +226,8 @@ def main(model_dir):
             raise SystemExit('standalone script failed')
         a = Image.open(os.path.join(td, m.texture)).tobytes()
         assert a == tex.tobytes(), 'standalone PNG differs'
+        for v, vt in variant_tex.items():
+            assert Image.open(os.path.join(td, v)).tobytes() == vt.tobytes(), 'standalone variant differs: ' + v
         for jp in java_paths:
             assert open(os.path.join(td, os.path.basename(jp))).read() == open(jp).read(), 'standalone java differs'
     print('standalone %s reproduces PNG + Java byte-for-byte' % m.script)

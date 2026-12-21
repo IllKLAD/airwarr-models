@@ -30,7 +30,7 @@
 | 08 | GhostEye MR (RTX) | ✅ готово (130 кубов, поворот ФАР 360° без пересечений, эмиссивные LED) |
 | 09 | VLS Silo (подземная, 8 ячеек) | ✅ готово (188 кубов, полые восьмигранные трубы глубиной 94 px, уходит на 144 px под землю) |
 | 10 | 3М-14 «Калибр» + бустер | ✅ готово (`KalibrMissileModel` 43 куба, `KalibrBoosterModel` 14, влезает в Mk 41 и VLS) |
-| 11 | Trembita Missile | ⏳ |
+| 11 | «Трембіта» + бустер | ✅ готово (`TrembitaMissileModel` 41 куб, `TrembitaBoosterModel` 7, две текстуры: боевая и `trembita_decoy.png`) |
 | 12 | Trembita Launcher | ⏳ |
 | 13 | Igla 9K38 Launcher | ⏳ |
 | 14 | Igla 9M39 Missile | ⏳ |

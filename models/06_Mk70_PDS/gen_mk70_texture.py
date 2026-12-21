@@ -185,6 +185,9 @@ FONT = {
 for _lat, _cyr in zip('ABCEHKMOPTXI', 'АВСЕНКМОРТХІ'):
     FONT[_cyr] = FONT[_lat]
 FONT['Ї'] = ["101", "010", "010", "010", "111"]
+FONT['Й'] = ["0110", "1001", "1011", "1101", "1001"]
+FONT['З'] = ["110", "001", "010", "001", "110"]
+FONT['№'] = ["1001011", "1101011", "1011000", "1001011", "1001000"]
 FONT['Є'] = ["011", "100", "110", "100", "011"]
 
 
@@ -582,6 +585,8 @@ class Model:
         self.java_constants = ''     # extra public constants (inserted after TEXTURE_FILE)
         self.java_fields_extra = ''  # extra field declarations
         self.java_render_body = ''   # replaces the body of renderToBuffer when set
+        self.variants = []           # extra texture files painted on the same UV layout (painters read self.variant)
+        self.variant = None
         self.java_ctor_extra = ''    # extra constructor statements (e.g. filling ModelPart arrays)
 
     # ----- parts -----
@@ -779,9 +784,10 @@ class Model:
         return used
 
     # ----- texture -----
-    def paint(self, seed=1234):
+    def paint(self, seed=1234, variant=None):
         S = SCALE
         self.skipped_deco = []
+        self.variant = variant
         tex = Image.new('RGBA', (UV * S, UV * S), (0, 0, 0, 0))
         for i, b in enumerate(self.boxes):
             rng = np.random.default_rng(seed + i * 7919)
@@ -803,6 +809,7 @@ class Model:
                         self.skipped_deco.append((b.label, face, getattr(fn, '__name__', '?')))
                 tex.paste(img, (int(round(u0 * S)), int(round(v0 * S))))
         tex = dilate(tex, 2)
+        self.variant = None
         return tex
 
     # ----- Java -----
@@ -1489,6 +1496,9 @@ if __name__ == '__main__':
     tex = MODEL.paint()
     assert tex.size == (UV * SCALE, UV * SCALE)
     tex.save(os.path.join(out, MODEL.texture))
+    for _v in MODEL.variants:
+        MODEL.paint(variant=_v).save(os.path.join(out, _v))
+        print('variant ->', _v)
     print('cubes: %d, parts: %d, UV islands: 0 overlaps, inside %dx%d (rows used: %d)' % (
         len(MODEL.boxes), len(MODEL.order) - 1, UV, UV, MODEL.uv_usage()))
     print('texture ->', MODEL.texture, tex.size)
