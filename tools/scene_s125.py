@@ -58,14 +58,14 @@ def scene(launcher, missile, rail_x, seat_y, axis_y):
     return t
 
 
-def interior_hits(tree):
-    """Missile cube interior points that lie inside a launcher cube."""
+def interior_hits(tree, prefix='missile_on_rail'):
+    """Missile cube interior points that lie inside a launcher cube (missile subtrees start with `prefix`)."""
     cubes_l, cubes_m = [], []
 
     def walk(node, M, is_m):
         if not node['visible']:
             return
-        is_m = is_m or node['name'].startswith('missile_on_rail')
+        is_m = is_m or node['name'].startswith(prefix)
         x, y, z, xr, yr, zr = node['pose']
         M2 = M @ preview.mat4(None, (x, y, z)) @ preview.mat4(preview.rot_zyx(xr, yr, zr))
         for (u, v, cx, cy, cz, w, h, d) in node['cubes']:

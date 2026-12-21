@@ -24,7 +24,7 @@
 | 02 | S-125 Launcher 5П73 | ✅ готово (156 кубов, 60 частей) |
 | 03 | Neva 5V27 Missile + Booster | ✅ готово (`NevaMissileModel` 66 кубов, `NevaBoosterModel` 40 кубов, общая текстура) |
 | 04 | NASAMS Launcher | ✅ готово (206 кубов, 60 частей, 12 крышек, ракеты в каналах) |
-| 05 | AIM-120A Missile | ⏳ |
+| 05 | AIM-120A AMRAAM | ✅ готово (44 куба, влезает в каналы NASAMS) |
 | 06 | Mk70 PDS | ⏳ |
 | 07 | Tomahawk Missile | ⏳ |
 | 08 | GhostEye MR | ⏳ |
@@ -61,6 +61,13 @@ translate(RAIL_X_PX[i], PIVOT_Y_PX, 0)  ->  xRot(pitch)  ->  translate(0, MISSIL
 ```
 
 С ракетами угол подъёма держать в пределах 0…70°: на 75° стабилизаторы бустера касаются зубчатого венца.
+
+### AIM-120A в контейнерах NASAMS
+
+`tools/scene_nasams.py` ставит 6 `AmraamMissileModel` в каналы `NasamsLauncherModel` (встроенные упрощённые
+ракеты выключены) и проверяет, что они ничего не задевают при закрытых и открытых крышках на 0…50°.
+Результат: `models/05_AIM120A_Missile/preview/in_nasams.png`. Посадка в контейнер `i = row * 3 + col`
+(в пространстве `elevPivot`): `(COL_X_PX[col], ROW_Y_PX[row] - AmraamMissileModel.AXIS_Y_PX, 0)`.
 
 ## Сборка и проверки
 
