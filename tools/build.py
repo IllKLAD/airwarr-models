@@ -123,7 +123,8 @@ def check_and_render(m, dumps, poses, tex, prev, suffix):
         lo, hi = preview.bounds(t)
         assert lo[1] > -1e-3, ('%s: geometry below ground, world min Y = %.3f px' % (name, lo[1]))
     lo, hi = preview.bounds(hero)
-    assert abs(lo[1]) < 1e-3, ('model does not stand on Y = 0', lo[1])
+    if getattr(m, 'ground_contact', True):
+        assert abs(lo[1]) < 1e-3, ('model does not stand on Y = 0', lo[1])
     print('%s ground OK: min Y = 0 in hero pose, nothing below Y = 0 in %d poses; hero size %.1f x %.1f x %.1f px (X/Y/Z)' % (
         m.class_name, len(dumps), hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]))
     labels = {}

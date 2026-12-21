@@ -26,7 +26,7 @@
 | 04 | NASAMS Launcher | ✅ готово (206 кубов, 60 частей, 12 крышек, ракеты в каналах) |
 | 05 | AIM-120A AMRAAM | ✅ готово (44 куба, влезает в каналы NASAMS) |
 | 06 | Mk 70 PDS (Mk 41 в контейнере) | ✅ готово (153 куба, 42 части, 4 фазы раскрытия) |
-| 07 | Tomahawk Missile | ⏳ |
+| 07 | BGM-109 Tomahawk + Mk 106 | ✅ готово (`TomahawkMissileModel` 46 кубов, `TomahawkBoosterModel` 13, крылья со стреловидностью вперёд 16°, влезает в ячейки Mk 41) |
 | 08 | GhostEye MR | ⏳ |
 | 09 | VLS Silo | ⏳ |
 | 10 | Kalibr 3M14 | ⏳ |
@@ -68,6 +68,13 @@ translate(RAIL_X_PX[i], PIVOT_Y_PX, 0)  ->  xRot(pitch)  ->  translate(0, MISSIL
 ракеты выключены) и проверяет, что они ничего не задевают при закрытых и открытых крышках на 0…50°.
 Результат: `models/05_AIM120A_Missile/preview/in_nasams.png`. Посадка в контейнер `i = row * 3 + col`
 (в пространстве `elevPivot`): `(COL_X_PX[col], ROW_Y_PX[row] - AmraamMissileModel.AXIS_Y_PX, 0)`.
+
+### Tomahawk в ячейках Mk 41 (Mk 70)
+
+`tools/scene_mk70.py` ставит 4 сложенных `TomahawkMissileModel` (с бустером) в ячейки `Mk70LauncherModel` носом вверх
+и проверяет, что они ничего не задевают, пока вежа поднимается (0…100 %). Результат:
+`models/07_Tomahawk_Missile/preview/in_mk70.png`. Посадка в ячейку `i` (пространство `tower_assembly`):
+`(CELL_X_PX[i], -57, CELL_Z_PX[i] - TomahawkMissileModel.AXIS_Y_PX)` с `xRot = +90°`.
 
 ## Сборка и проверки
 
