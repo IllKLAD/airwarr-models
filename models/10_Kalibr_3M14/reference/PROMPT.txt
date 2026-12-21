@@ -1,0 +1,27 @@
+Подивись на прикріплене фото (крилата ракета 3М-14 «Калібр») і створи з нуля високодеталізовані 3D-моделі `KalibrMissileModel.java` + `KalibrBoosterModel.java` та `1024×1024` текстуру `kalibr_missile.png` (`gen_kalibr_texture.py`), візуально точно як на фото!
+
+ОСОБЛИВОСТІ З ФОТО:
+- Темно-графітовий гострий гранений конічний ніс, світло-сірий клепаний багатогранний корпус із тонкими червоними кільцевими лініями й чіткими чорними написами **`3М-14`** та **`КАЛІБР`**, тонкі світло-сірі складні крила (`wingDeployProgress: 0..1`), темна хвостова секція з 4 стабілізаторами й соплом + відстрілюваний бустер.
+- Вісь польоту вздовж `+Z` (ніс `+Z`, сопло `-Z`, довжина ~`52–58 px`).
+
+КОНТРАКТ JAVA (`package com.airwarr.client.model;`):
+1. `public class KalibrMissileModel`:
+   - `public KalibrMissileModel(ModelPart root)`
+   - `public static LayerDefinition createBodyLayer()`
+   - `public void setupAnim(float wingDeployProgress, boolean boosterAttached)`
+   - `public void renderToBuffer(PoseStack poseStack, VertexConsumer buffer, int packedLight, int packedOverlay)`
+2. `public class KalibrBoosterModel`:
+   - `public KalibrBoosterModel(ModelPart root)`
+   - `public static LayerDefinition createBodyLayer()`
+   - `public void renderToBuffer(PoseStack poseStack, VertexConsumer buffer, int packedLight, int packedOverlay)`
+
+ОБОВ'ЯЗКОВИЙ ПРОЦЕС ЯКОСТІ (ТОЧНО ЯК ДЛЯ AN/TPY-2 — БЕЗ ЦЬОГО НЕ ПРИЙМАЮ!):
+1. Працюй під Minecraft 1.21.1 (NeoForge 21.1.176, Java 21) — нативна модель на `MeshDefinition` / `CubeListBuilder` / `LayerDefinition` (БЕЗ GeckoLib, БЕЗ `extends Model`, БЕЗ імпортів інших класів мода!). Використовуй лише `PartPose.ZERO`, `PartPose.offset(...)`, `PartPose.offsetAndRotation(...)` (НІКОЛИ `.withRotation(...)`!).
+2. Спершу в Python створи ЄДИНУ таблицю всіх кубів `BOXES` (висока деталізація: 60–220 кубів для установок/блоків, 40–85 кубів для ракет/дронів/інструментів):
+   - Кожен куб отримує ВЛАСНИЙ унікальний неперекривний UV-острівець (`gutter = 2 px`) у UV-просторі `512×512` (`LayerDefinition.create(mesh, 512, 512)`).
+   - PNG-текстуру генеруй у **`1024×1024` (`SCALE = 2` — 2×2 текселі на піксель)** через Pillow (`gen_*_texture.py`) із автоматичним `assert` на 0 перекриттів і 0 виходів за `512×512`!
+   - Малюй індивідуальний декор на гранях кожного куба точно за прикріпленим фото (клепка, шви, тіні, латунь, мідь, жалюзі, написи — **ЖОДНОЇ загальної фонової шахівниці!**).
+3. Із цієї ж таблиці згенеруй одночасно готовий `.java` клас(и) та Python-скрипт генерації текстури (+ готовий `.png`).
+4. **ОБОВ'ЯЗКОВО сам відрендери в Python 3D-прев'ю своєї моделі з 4 ракурсів (+ усі етапи збірки, якщо вони є)**, уважно оглянь картинку очима, виправ усі баги (перевір напрямки, землю `Y = 0`, відсутність Z-fighting і провалювань) і покажи прев'ю у відповіді разом із файлами!
+5. **СИСТЕМА КООРДИНАТ:** рендерер застосовує `translate(0.5, 0.0, 0.5)` та `scale(-1.0f, -1.0f, 1.0f)`, тому **`Y = 0.0f` — рівень землі**, **від'ємний `Y` іде ВГОРУ** (`-16 px` = `+1` блок), **`+Z` — вперед**, `+X` — праворуч. Усі колеса, опори й п'яти установок повинні стояти СТРОГО на `Y = 0.0f`!
+6. **МАСШТАБ:** дотримуйся вказаних нижче габаритів мода — не роздувай і не зменшуй модель!

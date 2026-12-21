@@ -1,0 +1,35 @@
+Подивись на прикріплене фото (ПЗРК 9К38 «Ігла» — вигляд збоку і зверху) і створи з нуля високодеталізовану 3D-модель для рендера на плечі (1st & 3rd person) та `1024×1024` текстуру, візуально точно як на фото!
+
+ОСОБЛИВОСТІ З ФОТО:
+- Оливкова склопластикова пускова труба (`Z: -30..+24 px`, `+Z` = передній конічний розтруб!).
+- Спереду: розширений конічний розтруб, складний кільцевий механічний приціл із окремим емісивним світлодіодом (`renderLed`), чорна сферична колба азоту `9Б238` під кутом.
+- Знизу: пусковий механізм `9П516` із пістолетною рукояткою, спусковим гачком, ребристим корпусом електроніки з написом **`9K38`** та дугоподібним брезентовим ременем перенесення!
+
+КОНТРАКТ JAVA (`package com.airwarr.client.model;`):
+- Клас: `public class IglaLauncherModel` (текстура: `igla_launcher.png`, скрипт: `gen_igla_launcher_texture.py`).
+- Обов'язкові константи:
+  * `public static final float SIGHT_EYE_X_PX = -2.6f;`
+  * `public static final float SIGHT_EYE_Y_PX = -9.6f;`
+  * `public static final float SIGHT_Z_PX = 15.5f;`
+  * `public static final float BCU_NOZZLE_X_PX = -0.75f;`
+  * `public static final float BCU_NOZZLE_Y_PX = 0.02f;`
+  * `public static final float BCU_NOZZLE_Z_PX = 16.97f;`
+  * `public static final float MUZZLE_Z_PX = 24.0f;`
+  * `public static final float REAR_EXHAUST_Z_PX = -30.0f;`
+- Методи:
+  * `public IglaLauncherModel(ModelPart root)`
+  * `public static LayerDefinition createBodyLayer()`
+  * `public void setupAnim(boolean tubeInstalled, boolean bcuPresent, float sightDeploy, boolean bcuExpended)`
+  * `public void renderToBuffer(PoseStack poseStack, VertexConsumer buffer, int packedLight, int packedOverlay, int color)`
+  * `public void renderLed(PoseStack poseStack, VertexConsumer emissiveBuffer, int packedOverlay, int argbColor)`
+
+ОБОВ'ЯЗКОВИЙ ПРОЦЕС ЯКОСТІ (ТОЧНО ЯК ДЛЯ AN/TPY-2 — БЕЗ ЦЬОГО НЕ ПРИЙМАЮ!):
+1. Працюй під Minecraft 1.21.1 (NeoForge 21.1.176, Java 21) — нативна модель на `MeshDefinition` / `CubeListBuilder` / `LayerDefinition` (БЕЗ GeckoLib, БЕЗ `extends Model`, БЕЗ імпортів інших класів мода!). Використовуй лише `PartPose.ZERO`, `PartPose.offset(...)`, `PartPose.offsetAndRotation(...)` (НІКОЛИ `.withRotation(...)`!).
+2. Спершу в Python створи ЄДИНУ таблицю всіх кубів `BOXES` (висока деталізація: 60–220 кубів для установок/блоків, 40–85 кубів для ракет/дронів/інструментів):
+   - Кожен куб отримує ВЛАСНИЙ унікальний неперекривний UV-острівець (`gutter = 2 px`) у UV-просторі `512×512` (`LayerDefinition.create(mesh, 512, 512)`).
+   - PNG-текстуру генеруй у **`1024×1024` (`SCALE = 2` — 2×2 текселі на піксель)** через Pillow (`gen_*_texture.py`) із автоматичним `assert` на 0 перекриттів і 0 виходів за `512×512`!
+   - Малюй індивідуальний декор на гранях кожного куба точно за прикріпленим фото (клепка, шви, тіні, латунь, мідь, жалюзі, написи — **ЖОДНОЇ загальної фонової шахівниці!**).
+3. Із цієї ж таблиці згенеруй одночасно готовий `.java` клас(и) та Python-скрипт генерації текстури (+ готовий `.png`).
+4. **ОБОВ'ЯЗКОВО сам відрендери в Python 3D-прев'ю своєї моделі з 4 ракурсів (+ усі етапи збірки, якщо вони є)**, уважно оглянь картинку очима, виправ усі баги (перевір напрямки, землю `Y = 0`, відсутність Z-fighting і провалювань) і покажи прев'ю у відповіді разом із файлами!
+5. **СИСТЕМА КООРДИНАТ:** рендерер застосовує `translate(0.5, 0.0, 0.5)` та `scale(-1.0f, -1.0f, 1.0f)`, тому **`Y = 0.0f` — рівень землі**, **від'ємний `Y` іде ВГОРУ** (`-16 px` = `+1` блок), **`+Z` — вперед**, `+X` — праворуч. Усі колеса, опори й п'яти установок повинні стояти СТРОГО на `Y = 0.0f`!
+6. **МАСШТАБ:** дотримуйся вказаних нижче габаритів мода — не роздувай і не зменшуй модель!

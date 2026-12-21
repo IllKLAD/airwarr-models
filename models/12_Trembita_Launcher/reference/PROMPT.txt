@@ -1,0 +1,33 @@
+Подивись на прикріплене фото (мобільна пневмокатапульта «Трембіти» — вигляд збоку і зверху) і створи з нуля високодеталізовану 3D-модель та `1024×1024` текстуру, візуально точно як на фото!
+
+ОСОБЛИВОСТІ З ФОТО:
+- Одноосний оливковий причіп (~`6.5` блоків завдовжки), 2 рифлені колеса, 4 висувні опори-домкрати та передня опора дишла строго на `Y = 0.0f`!
+- Балони стисненого повітря зі шлангами й манометрами під фермою, задній барабан лебідки (`winchRotRad`), відкрита решітчаста X-ферма на задньому шарнірі (`elevationDeg: 2°..22°`), **кінематична 2-ступенева телескопічна передня гідропідпора (`front_strut` + `front_strut_inner`)**, яка автоматично через `atan2` і точне висування поршня лишається прикріпленою до ферми на всіх кутах від `2°` до `22°`, та рухома каретка з 2 U-подібними ложементами (`carriageProgress: 0..1`)!
+- **ОБОВ'ЯЗКОВО в Python 3D-прев'ю покажи всі анімації:** 1) опущена для зарядки (`elevationDeg = 2°`, каретка внизу `0.0`), 2) бойова позиція (`elevationDeg = 22°`, телескопічна підпора висунута, каретка `0.0`), 3) момент пострілу катапульти (`elevationDeg = 22°`, каретка вилетіла вперед `1.0`, барабан лебідки повернутий), + етапи збірки 1..3!
+
+КОНТРАКТ JAVA (`package com.airwarr.client.model;`):
+- Клас: `public class TrembitaLauncherModel` (текстура: `trembita_launcher.png`, скрипт: `gen_trembita_launcher_texture.py`).
+- Обов'язкові константи:
+  * `public static final float RAIL_PIVOT_Y_PX = -16.0f;`
+  * `public static final float RAIL_PIVOT_Z_PX = -43.0f;`
+  * `public static final float CARRIAGE_START_Z_PX = 24.0f;`
+  * `public static final float CARRIAGE_TRAVEL_Z_PX = 60.0f;`
+  * `public static final float CRADLE_SEAT_Y_PX = -4.5f;`
+  * `public static final float CRADLE_CENTER_Z_PX = 0.0f;`
+- Методи:
+  * `public TrembitaLauncherModel(ModelPart root)`
+  * `public static LayerDefinition createBodyLayer()`
+  * `public void setupAnim(int stage, float elevationDeg, float carriageProgress, float winchRotRad)` (`stage 1..3`)
+  * `public void applyCarriageTransform(PoseStack poseStack)` (застосовує `trussAssembly.translateAndRotate` + `carriage.translateAndRotate` для рендера ракети на каретці!)
+  * `public void renderToBuffer(PoseStack poseStack, VertexConsumer buffer, int packedLight, int packedOverlay)`
+
+ОБОВ'ЯЗКОВИЙ ПРОЦЕС ЯКОСТІ (ТОЧНО ЯК ДЛЯ AN/TPY-2 — БЕЗ ЦЬОГО НЕ ПРИЙМАЮ!):
+1. Працюй під Minecraft 1.21.1 (NeoForge 21.1.176, Java 21) — нативна модель на `MeshDefinition` / `CubeListBuilder` / `LayerDefinition` (БЕЗ GeckoLib, БЕЗ `extends Model`, БЕЗ імпортів інших класів мода!). Використовуй лише `PartPose.ZERO`, `PartPose.offset(...)`, `PartPose.offsetAndRotation(...)` (НІКОЛИ `.withRotation(...)`!).
+2. Спершу в Python створи ЄДИНУ таблицю всіх кубів `BOXES` (висока деталізація: 60–220 кубів для установок/блоків, 40–85 кубів для ракет/дронів/інструментів):
+   - Кожен куб отримує ВЛАСНИЙ унікальний неперекривний UV-острівець (`gutter = 2 px`) у UV-просторі `512×512` (`LayerDefinition.create(mesh, 512, 512)`).
+   - PNG-текстуру генеруй у **`1024×1024` (`SCALE = 2` — 2×2 текселі на піксель)** через Pillow (`gen_*_texture.py`) із автоматичним `assert` на 0 перекриттів і 0 виходів за `512×512`!
+   - Малюй індивідуальний декор на гранях кожного куба точно за прикріпленим фото (клепка, шви, тіні, латунь, мідь, жалюзі, написи — **ЖОДНОЇ загальної фонової шахівниці!**).
+3. Із цієї ж таблиці згенеруй одночасно готовий `.java` клас(и) та Python-скрипт генерації текстури (+ готовий `.png`).
+4. **ОБОВ'ЯЗКОВО сам відрендери в Python 3D-прев'ю своєї моделі з 4 ракурсів (+ усі етапи збірки, якщо вони є)**, уважно оглянь картинку очима, виправ усі баги (перевір напрямки, землю `Y = 0`, відсутність Z-fighting і провалювань) і покажи прев'ю у відповіді разом із файлами!
+5. **СИСТЕМА КООРДИНАТ:** рендерер застосовує `translate(0.5, 0.0, 0.5)` та `scale(-1.0f, -1.0f, 1.0f)`, тому **`Y = 0.0f` — рівень землі**, **від'ємний `Y` іде ВГОРУ** (`-16 px` = `+1` блок), **`+Z` — вперед**, `+X` — праворуч. Усі колеса, опори й п'яти установок повинні стояти СТРОГО на `Y = 0.0f`!
+6. **МАСШТАБ:** дотримуйся вказаних нижче габаритів мода — не роздувай і не зменшуй модель!

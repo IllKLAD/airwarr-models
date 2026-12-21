@@ -1,0 +1,28 @@
+Подивись на прикріплене фото (крилата ракета BGM-109 Tomahawk — вигляд збоку і знизу) і створи з нуля високодеталізовані 3D-моделі `TomahawkMissileModel.java` + `TomahawkBoosterModel.java` та `1024×1024` текстуру `tomahawk_missile.png` (`gen_tomahawk_texture.py`)!
+
+ОСОБЛИВОСТІ З ФОТО + ОДНЕ ОБОВ'ЯЗКОВЕ ВИПРАВЛЕННЯ:
+- Світло-сірий клепаний багатогранний циліндр, білий заокруглений ніс, яскрава помаранчево-червона верхня смуга вздовж спини, чіткий чорний напис **`TOMAHAWK`**, темно-сірий висувний нижній повітрозабірник під задньою частиною, 4 помаранчево-червоні хвостові стабілізатори навколо сопла + відстрілюваний бустер Mk 106.
+- **ОБОВ'ЯЗКОВА ПРАВКА ВІД КОРИСТУВАЧА:** на фото два центральні помаранчеві крила трохи нахилені назад — **ВИГНИ / НАХИЛИ ЇХ ВПЕРЕД ДО НОСА (`~16°` forward sweep)**, як у справжнього BGM-109 Tomahawk! І зроби плавне розкриття крил + висування нижнього повітрозабірника через `wingDeploy` (`0..1`).
+- Вісь польоту вздовж `+Z` (ніс `+Z`, сопло `-Z`, довжина ~`48–54 px`).
+
+КОНТРАКТ JAVA (`package com.airwarr.client.model;`):
+1. `public class TomahawkMissileModel`:
+   - `public TomahawkMissileModel(ModelPart root)`
+   - `public static LayerDefinition createBodyLayer()`
+   - `public void setupAnim(float wingDeploy, boolean boosterAttached)`
+   - `public void renderToBuffer(PoseStack poseStack, VertexConsumer buffer, int packedLight, int packedOverlay)`
+2. `public class TomahawkBoosterModel`:
+   - `public TomahawkBoosterModel(ModelPart root)`
+   - `public static LayerDefinition createBodyLayer()`
+   - `public void renderToBuffer(PoseStack poseStack, VertexConsumer buffer, int packedLight, int packedOverlay)`
+
+ОБОВ'ЯЗКОВИЙ ПРОЦЕС ЯКОСТІ (ТОЧНО ЯК ДЛЯ AN/TPY-2 — БЕЗ ЦЬОГО НЕ ПРИЙМАЮ!):
+1. Працюй під Minecraft 1.21.1 (NeoForge 21.1.176, Java 21) — нативна модель на `MeshDefinition` / `CubeListBuilder` / `LayerDefinition` (БЕЗ GeckoLib, БЕЗ `extends Model`, БЕЗ імпортів інших класів мода!). Використовуй лише `PartPose.ZERO`, `PartPose.offset(...)`, `PartPose.offsetAndRotation(...)` (НІКОЛИ `.withRotation(...)`!).
+2. Спершу в Python створи ЄДИНУ таблицю всіх кубів `BOXES` (висока деталізація: 60–220 кубів для установок/блоків, 40–85 кубів для ракет/дронів/інструментів):
+   - Кожен куб отримує ВЛАСНИЙ унікальний неперекривний UV-острівець (`gutter = 2 px`) у UV-просторі `512×512` (`LayerDefinition.create(mesh, 512, 512)`).
+   - PNG-текстуру генеруй у **`1024×1024` (`SCALE = 2` — 2×2 текселі на піксель)** через Pillow (`gen_*_texture.py`) із автоматичним `assert` на 0 перекриттів і 0 виходів за `512×512`!
+   - Малюй індивідуальний декор на гранях кожного куба точно за прикріпленим фото (клепка, шви, тіні, латунь, мідь, жалюзі, написи — **ЖОДНОЇ загальної фонової шахівниці!**).
+3. Із цієї ж таблиці згенеруй одночасно готовий `.java` клас(и) та Python-скрипт генерації текстури (+ готовий `.png`).
+4. **ОБОВ'ЯЗКОВО сам відрендери в Python 3D-прев'ю своєї моделі з 4 ракурсів (+ усі етапи збірки, якщо вони є)**, уважно оглянь картинку очима, виправ усі баги (перевір напрямки, землю `Y = 0`, відсутність Z-fighting і провалювань) і покажи прев'ю у відповіді разом із файлами!
+5. **СИСТЕМА КООРДИНАТ:** рендерер застосовує `translate(0.5, 0.0, 0.5)` та `scale(-1.0f, -1.0f, 1.0f)`, тому **`Y = 0.0f` — рівень землі**, **від'ємний `Y` іде ВГОРУ** (`-16 px` = `+1` блок), **`+Z` — вперед**, `+X` — праворуч. Усі колеса, опори й п'яти установок повинні стояти СТРОГО на `Y = 0.0f`!
+6. **МАСШТАБ:** дотримуйся вказаних нижче габаритів мода — не роздувай і не зменшуй модель!
