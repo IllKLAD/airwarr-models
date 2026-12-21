@@ -29,7 +29,7 @@
 | 07 | BGM-109 Tomahawk + Mk 106 | ✅ готово (`TomahawkMissileModel` 46 кубов, `TomahawkBoosterModel` 13, крылья со стреловидностью вперёд 16°, влезает в ячейки Mk 41) |
 | 08 | GhostEye MR (RTX) | ✅ готово (130 кубов, поворот ФАР 360° без пересечений, эмиссивные LED) |
 | 09 | VLS Silo (подземная, 8 ячеек) | ✅ готово (188 кубов, полые восьмигранные трубы глубиной 94 px, уходит на 144 px под землю) |
-| 10 | Kalibr 3M14 | ⏳ |
+| 10 | 3М-14 «Калибр» + бустер | ✅ готово (`KalibrMissileModel` 43 куба, `KalibrBoosterModel` 14, влезает в Mk 41 и VLS) |
 | 11 | Trembita Missile | ⏳ |
 | 12 | Trembita Launcher | ⏳ |
 | 13 | Igla 9K38 Launcher | ⏳ |
@@ -82,6 +82,10 @@ translate(RAIL_X_PX[i], PIVOT_Y_PX, 0)  ->  xRot(pitch)  ->  translate(0, MISSIL
 и проверяет их при закрытых и открытых люках. Результат: `models/07_Tomahawk_Missile/preview/in_vls.png`.
 Посадка в трубу `i`: `(COL_X_PX[i % 2], 29, ROW_Z_PX[i / 2] - TomahawkMissileModel.AXIS_Y_PX)` с `xRot = +90°`
 (нос на Y = +4, на 6 px ниже люка).
+
+Оба скрипта принимают другую ракету аргументами, например
+`python3 tools/scene_vls.py 10_Kalibr_3M14 KalibrMissileModel` и `python3 tools/scene_mk70.py 10_Kalibr_3M14 KalibrMissileModel`
+(результаты: `models/10_Kalibr_3M14/preview/in_vls.png`, `in_mk70.png`).
 
 ## Сборка и проверки
 

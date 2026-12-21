@@ -174,7 +174,7 @@ FONT = {
     '.': ["0", "0", "0", "0", "1"], ':': ["0", "1", "0", "1", "0"], ' ': ["00", "00", "00", "00", "00"],
     '+': ["000", "010", "111", "010", "000"], '!': ["1", "1", "1", "0", "1"],
     # Cyrillic
-    'П': ["111", "101", "101", "101", "101"], 'Л': ["011", "101", "101", "101", "101"],
+    'П': ["111", "101", "101", "101", "101"], 'Л': ["0111", "0101", "0101", "0101", "1101"],
     'Д': ["0110", "0110", "1010", "1111", "1001"], 'Г': ["111", "100", "100", "100", "100"],
     'И': ["1001", "1011", "1101", "1001", "1001"], 'Б': ["111", "100", "110", "101", "110"],
     'У': ["101", "101", "011", "001", "110"], 'Ф': ["010", "111", "111", "010", "010"],
@@ -182,8 +182,10 @@ FONT = {
     'Ш': ["10101", "10101", "10101", "10101", "11111"], 'Ц': ["1010", "1010", "1010", "1111", "0001"],
     'Ч': ["101", "101", "011", "001", "001"], 'Ы': ["10001", "10001", "11101", "10101", "11101"],
 }
-for _lat, _cyr in zip('ABCEHKMOPTX', 'АВСЕНКМОРТХ'):
+for _lat, _cyr in zip('ABCEHKMOPTXI', 'АВСЕНКМОРТХІ'):
     FONT[_cyr] = FONT[_lat]
+FONT['Ї'] = ["101", "010", "010", "010", "111"]
+FONT['Є'] = ["011", "100", "110", "100", "011"]
 
 
 def text_width(s):
@@ -639,12 +641,22 @@ class Model:
         self.box(name, (x0, y0, 0.0), (x1, y1, L), mat, deco, label=name)
         return name, L
 
-    def bar(self, name, parent, p0, p1, size, mat, deco=None, snap='floor', shift=(0.0, 0.0), size_y=None):
+    def bar(self, name, parent, p0, p1, size, mat, deco=None, snap='floor', shift=(0.0, 0.0), size_y=None, axis='z'):
         """Square bar from point p0 towards p1 (parent-local coordinates), as a rotated part.
-        Local +Z runs along the bar; `shift` moves it sideways in local X/Y (to keep crossing bars apart)."""
+        axis='z': local +Z runs along the bar, `shift` moves it in local X/Y (to keep crossing bars apart).
+        axis='y': local +Y runs along the bar (a much smaller UV island for long bars), `shift` is local X/Z."""
         dx, dy, dz = (p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2])
         ln = math.sqrt(dx * dx + dy * dy + dz * dz)
         L = (math.ceil(ln * 2 - 1e-6) if snap == 'ceil' else math.floor(ln * 2 + 1e-6)) / 2.0
+        if axis == 'y':
+            # Ry(yaw) * Rx(pitch) * (0, 1, 0) == (sin p sin yaw, cos p, sin p cos yaw) == d / |d|
+            pitch = math.acos(max(-1.0, min(1.0, dy / ln)))
+            yaw = math.atan2(dx, dz) if abs(dx) + abs(dz) > 1e-9 else 0.0
+            self.part(name, parent, tuple(p0), rot_rad=(pitch, yaw, 0.0))
+            sz = size if size_y is None else size_y
+            self.box(name, (-size / 2 + shift[0], 0.0, -sz / 2 + shift[1]), (size / 2 + shift[0], L, sz / 2 + shift[1]),
+                     mat, deco, label=name)
+            return name, L
         pitch = math.asin(max(-1.0, min(1.0, -dy / ln)))
         yaw = math.atan2(dx, dz)
         self.part(name, parent, tuple(p0), rot_rad=(pitch, yaw, 0.0))
@@ -769,6 +781,7 @@ class Model:
     # ----- texture -----
     def paint(self, seed=1234):
         S = SCALE
+        self.skipped_deco = []
         tex = Image.new('RGBA', (UV * S, UV * S), (0, 0, 0, 0))
         for i, b in enumerate(self.boxes):
             rng = np.random.default_rng(seed + i * 7919)
@@ -780,10 +793,14 @@ class Model:
                 arr = paint_base(W, H, b.mat, rng)
                 img = Image.fromarray(arr.astype(np.uint8), 'RGB').convert('RGBA')
                 for fn in b.deco[face]:
-                    if getattr(fn, 'box_aware', False):
-                        fn(img, rng, b, face)
-                    else:
-                        fn(img, rng)
+                    try:
+                        if getattr(fn, 'box_aware', False):
+                            fn(img, rng, b, face)
+                        else:
+                            fn(img, rng)
+                    except ValueError:
+                        # a pattern that does not fit a tiny face: keep the base material there
+                        self.skipped_deco.append((b.label, face, getattr(fn, '__name__', '?')))
                 tex.paste(img, (int(round(u0 * S)), int(round(v0 * S))))
         tex = dilate(tex, 2)
         return tex

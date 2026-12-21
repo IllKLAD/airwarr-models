@@ -28,7 +28,9 @@ from scene_s125 import find, interior_hits, java_const  # noqa: E402
 
 ROOT = os.path.dirname(HERE)
 L_DIR = os.path.join(ROOT, 'models', '06_Mk70_PDS')
-M_DIR = os.path.join(ROOT, 'models', '07_Tomahawk_Missile')
+# optional args: <missile model folder> <MissileClass> (default: the Tomahawk)
+M_DIR = os.path.join(ROOT, 'models', sys.argv[1] if len(sys.argv) > 2 else '07_Tomahawk_Missile')
+M_CLASS = sys.argv[2] if len(sys.argv) > 2 else 'TomahawkMissileModel'
 SEAT_Y = -57.0
 
 
@@ -44,8 +46,8 @@ def scene(launcher, missile, axis, cx, cz):
 
 def main():
     l_java = os.path.join(L_DIR, 'Mk70LauncherModel.java')
-    m_java = os.path.join(M_DIR, 'TomahawkMissileModel.java')
-    b_java = os.path.join(M_DIR, 'TomahawkBoosterModel.java')
+    m_java = os.path.join(M_DIR, M_CLASS + '.java')
+    b_java = [os.path.join(M_DIR, f) for f in os.listdir(M_DIR) if f.endswith('.java') and f != M_CLASS + '.java']
     axis = java_const(m_java, 'AXIS_Y_PX')
     cx = java_const(l_java, 'CELL_X_PX')
     cz = java_const(l_java, 'CELL_Z_PX')
@@ -53,9 +55,9 @@ def main():
     poses['show_up'] = [3, 1, 1, 1, '1,1,1,1']
     poses['show_stowed'] = [3, 1, 0, 0, '1,1,1,1']
     with tempfile.TemporaryDirectory() as wd:
-        d = build.compile_and_dump([l_java, m_java, b_java],
-                                   [('Mk70LauncherModel', poses), ('TomahawkMissileModel', {'stowed': [0, 'true']})], wd)
-    missile = d['TomahawkMissileModel']['stowed']
+        d = build.compile_and_dump([l_java, m_java] + b_java,
+                                   [('Mk70LauncherModel', poses), (M_CLASS, {'stowed': [0, 'true']})], wd)
+    missile = d[M_CLASS]['stowed']
     bad = 0
     for name in poses:
         if name.startswith('show'):
@@ -68,7 +70,7 @@ def main():
         for h in hits:
             print('   ', h)
         bad += len(hits) + (lo[1] < -1e-3)
-    tex = {0: Image.open(os.path.join(L_DIR, 'mk70_launcher.png')), 1: Image.open(os.path.join(M_DIR, 'tomahawk_missile.png'))}
+    tex = {0: Image.open(os.path.join(L_DIR, 'mk70_launcher.png')), 1: Image.open([os.path.join(M_DIR, f) for f in os.listdir(M_DIR) if f.endswith('.png')][0])}
     up = scene(d['Mk70LauncherModel']['show_up'], missile, axis, cx, cz)
     st = scene(d['Mk70LauncherModel']['show_stowed'], missile, axis, cx, cz)
     ims = []
@@ -81,7 +83,7 @@ def main():
             im, _ = preview.render(tree, tex, yaw, pitch, size=(1000, 760))
         else:
             im, _ = preview.render(tree, tex, yaw, pitch, size=(1000, 760), fit=(tgt, sc_))
-        ims.append(preview.label(im, '4x TomahawkMissileModel (stowed) in Mk70LauncherModel: %s' % name, size=18))
+        ims.append(preview.label(im, '4x %s (stowed) in Mk70LauncherModel: %s' % (M_CLASS, '%s') % name, size=18))
     out = os.path.join(M_DIR, 'preview', 'in_mk70.png')
     preview.grid(ims, 2).save(out)
     print('scene ->', out)
