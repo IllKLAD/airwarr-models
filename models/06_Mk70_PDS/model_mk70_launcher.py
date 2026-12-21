@@ -13,7 +13,12 @@ Assembly stages (setupAnim assemblyStage):
 Kinematics (all in setupAnim):
   tower_assembly.xRot = -90 deg * (1 - towerProgress)   (stowed: lying forward, cells facing the doors)
   roof_lid.xRot       = 78 deg * roofProgress          (hinge at the rear, the lid lifts and leans forward)
-  exhaust_pipes rise 30 px with towerProgress
+  exhaust_pipes: two big round (octagonal, hollow) gas uptake pipes on the tower's FRONT face at its base; they
+  ride with the tower, so when it stands they stand in front of it and stick out above the container (as on the
+  photo), and when it is stowed they lie under it (the floor has a slot for them)
+  roof_extension: the roof is continued to the front end by a sliding section that rides on the lid; closed
+  it covers Z 19..70.5, during the first EXT_LEAD of the deploy it slides back onto the lid (EXT_TRAVEL_PX)
+  and then lifts with it, so the stowed container is closed all over
   each roof strut = a tube anchored on the tower + a rod anchored on the lid, both aimed at the other end
   with atan2 and telescoping, so both ends stay attached on every frame (zScale stretches them only if
   roofProgress and towerProgress are driven far apart).
@@ -34,8 +39,10 @@ CELL_Z = (8.5, 8.5, -8.5, -8.5)
 ROOF_OPEN_DEG = 78.0
 DOOR_OPEN_DEG = 115.0
 HATCH_OPEN_DEG = 110.0
-PIPE_RISE = 30.0
-LID_LEN = 84.0
+LID_LEN = 88.0
+EXT_LEN = 70.5 - (-69.0 + LID_LEN)        # 51.5: roof extension in front of the lid
+EXT_TRAVEL = EXT_LEN
+EXT_LEAD = 0.12
 
 # strut anchors: A on the tower's rear face (tower space), B under the lid (lid space)
 STRUT_X = 13.0
@@ -74,6 +81,7 @@ CELL_IN = Mat((24, 25, 27), 'metal', noise=2, bevel=False, edge=False)
 HATCH = Mat((222, 222, 218), 'metal', noise=3)
 LID = Mat((66, 68, 72), 'metal', noise=4, rivets=True, spacing=7, dirt=0.08)
 PIPE = Mat((56, 58, 62), 'metal', noise=3)
+STACK = Mat((132, 134, 138), 'metal', noise=4, dirt=0.15, streak=0.3)
 BRASS = Mat((206, 156, 58), 'brass', noise=6)
 COPPER = Mat((190, 112, 70), 'brass', noise=6)
 ORANGE = Mat((236, 120, 30), 'paint', noise=3)
@@ -172,6 +180,11 @@ def floor_plates(img, rng):
         dr.line([0, y, W - 1, y], fill=(50, 52, 48, 255))
 
 
+def stack_rim(img, rng):
+    W, H = img.size
+    ImageDraw.Draw(img).rectangle([0, 0, W - 1, H - 1], fill=(206, 208, 212, 255))
+
+
 def pipe_inside(img, rng):
     W, H = img.size
     ImageDraw.Draw(img).rectangle([0, 0, W - 1, H - 1], fill=(20, 20, 22, 255))
@@ -181,7 +194,7 @@ def pipe_inside(img, rng):
 M.part('container', 'root', field='container')
 M.part('work_lamp', 'root', field='workLamp')
 M.part('tower_assembly', 'root', pos=(0.0, TOWER_PIVOT_Y, TOWER_PIVOT_Z), rot_deg=(-90.0, 0.0, 0.0), field='towerAssembly')
-M.part('exhaust_pipes', 'root', field='exhaustPipes')
+
 M.part('roof_group', 'root', field='roofGroup')
 M.part('roof_lid', 'roof_group', pos=(0.0, ROOF_HINGE_Y, ROOF_HINGE_Z), field='roofLid')
 M.part('roof_struts', 'roof_group', field='roofStruts')
@@ -229,7 +242,12 @@ M.box(C, (-22.5, -2.0, 70.5), (22.5, 0.0, 72.0), FRAME, label='front_sill')
 # floor
 fl = 'floor'
 M.zlong_part(fl, C)
-M.box_zl(fl, (-22.5, -2.0, -70.5), (22.5, -0.5, 70.5), OLIVE_IN.derive(rgb=(70, 72, 66)), {'up': floor_plates}, label='floor')
+FLOOR = OLIVE_IN.derive(rgb=(70, 72, 66))
+for (x0, x1, z0, z1, nm) in ((-22.5, -11.5, -70.5, 70.5, 'floor_l'), (11.5, 22.5, -70.5, 70.5, 'floor_r'),
+                             (-11.5, 11.5, -70.5, -26.5, 'floor_rear'), (-11.5, 11.5, 10.5, 70.5, 'floor_front')):
+    M.box_zl(fl, (x0, -2.0, z0), (x1, -0.5, z1), FLOOR, {'up': floor_plates}, label=nm)
+# slot under the stowed tower where the exhaust pipes lie (dark bottom)
+M.box_zl(fl, (-11.5, -0.5, -26.5), (11.5, 0.0, 10.5), DARK, label='pipe_slot')
 # tower trunnion bearings
 for sx in (-1, 1):
     a, b = sorted((sx * 17.0, sx * 20.0))
@@ -308,15 +326,30 @@ for sx in (-1, 1):
 for sx in (-1, 1):
     M.box(T, (sx * STRUT_X - 1.5, -75.0, -17.5), (sx * STRUT_X + 1.5, -72.5, -15.5), BRASS, label='strut_lug_tower')
 
-# exhaust pipes (hollow, rise with the tower)
+# exhaust pipes (gas uptakes): two big hollow pipes on the tower's front face at its base (tower space: they stand
+# in front of the tower from its base up to 36 px, i.e. Y -23 .. -59 when it is vertical).  Cross-section
+# 10 (X) x 6 (Z) with chamfered corners; they must stay above local y = 0 and within local z <= 22.5, otherwise
+# they would swing through the floor while the tower erects.
+M.part('exhaust_pipes', 'tower_assembly', field='exhaustPipes')
 P = 'exhaust_pipes'
+PCZ = 19.5
 for sx in (-1, 1):
-    xc, zc = sx * 19.5, -5.0
-    M.box(P, (xc - 2.5, -28.0, zc - 2.5), (xc - 1.5, -2.0, zc + 2.5), PIPE, {'xpos': pipe_inside}, label='pipe_wall')
-    M.box(P, (xc + 1.5, -28.0, zc - 2.5), (xc + 2.5, -2.0, zc + 2.5), PIPE, {'xneg': pipe_inside}, label='pipe_wall')
-    M.box(P, (xc - 1.5, -28.0, zc - 2.5), (xc + 1.5, -2.0, zc - 1.5), PIPE, {'front': pipe_inside}, label='pipe_wall')
-    M.box(P, (xc - 1.5, -28.0, zc + 1.5), (xc + 1.5, -2.0, zc + 2.5), PIPE, {'back': pipe_inside}, label='pipe_wall')
-    M.box(P, (xc - 3.0, -28.5, zc - 3.0), (xc + 3.0, -27.5, zc - 2.5), PIPE.derive(rgb=(96, 98, 102)), label='pipe_lip')
+    cx = sx * 6.0
+    tag = 'l' if sx < 0 else 'r'
+    rings = d_bands('y', [(y, y + 1.0, (70, 72, 76)) for y in (-33.0, -22.0, -11.0)])
+    flats = (((cx - 3.0, PCZ + 2.5), (cx + 3.0, PCZ + 3.0), 'back'), ((cx - 3.0, PCZ - 3.0), (cx + 3.0, PCZ - 2.5), 'front'),
+             ((cx + 4.5, PCZ - 1.0), (cx + 5.0, PCZ + 1.0), 'xneg'), ((cx - 5.0, PCZ - 1.0), (cx - 4.5, PCZ + 1.0), 'xpos'))
+    for k, ((x0, z0), (x1, z1), inner) in enumerate(flats):
+        outer = {'back': 'front', 'front': 'back', 'xneg': 'xpos', 'xpos': 'xneg'}[inner]
+        M.box(P, (x0, -36.0, z0), (x1, 0.0, z1), STACK, {inner: [pipe_inside], outer: [rings], 'up': [stack_rim]},
+              label='pipe_%s_flat%d' % (tag, k))
+    for k, (dx, dz, ang) in enumerate(((4.0, 2.0, 45.0), (-4.0, 2.0, -45.0), (4.0, -2.0, 135.0), (-4.0, -2.0, -135.0))):
+        cn = 'pipe_%s_chamfer%d' % (tag, k)
+        M.part(cn, P, pos=(cx + dx, 0.0, PCZ + dz), rot_deg=(0.0, ang, 0.0))
+        M.box(cn, (-1.5, -35.5, -0.5), (1.5, -0.5, 0.0), STACK, {'back': [pipe_inside], 'front': [rings], 'up': [stack_rim]},
+              label=cn)
+    for yb in (-30.0, -6.0):
+        M.box(P, (cx - 1.0, yb - 1.0, 15.5), (cx + 1.0, yb + 1.0, 16.5), BRASS, label='pipe_bracket_' + tag)
 
 # =================================================================== STAGE 3: roof lid, struts, hydraulics
 L = 'roof_lid'
@@ -330,6 +363,17 @@ for sx in (-1, 1):
     M.box(L, (sx * STRUT_X - 1.5, 1.5, B_Z - 1.5), (sx * STRUT_X + 1.5, 2.5, B_Z + 1.5), BRASS, label='strut_lug_lid')
     a, b = sorted((sx * 16.0, sx * 20.0))
     M.box('hydraulics_group', (a, -48.5, -70.0), (b, -45.5, -68.0), BRASS, label='lid_hinge')
+
+# roof extension: continues the lid to the front end; it rides on top of the lid (lid space) and slides back
+# onto it (EXT_TRAVEL) before the lid lifts
+M.part('roof_extension', L, field='roofExtension')
+ez = 'roof_extension_plate'
+M.zlong_part(ez, 'roof_extension')
+M.box_zl(ez, (-24.0, -2.5, LID_LEN), (24.0, -1.0, LID_LEN + EXT_LEN), LID, {'up': lid_panels, 'down': d_vseams(3, (50, 52, 56))},
+         label='roof_extension')
+for xc in (-14.0, 14.0):
+    M.box_zl(ez, (xc - 1.5, -3.0, LID_LEN + EXT_LEN - 3.0), (xc + 1.5, -2.5, LID_LEN + EXT_LEN - 1.0), BRASS,
+             label='roof_extension_handle')
 
 strut_tubes, strut_rods = [], []
 (ay0, az0), (by0, bz0) = strut_ends(0.0, 0.0)
@@ -381,7 +425,9 @@ M.java_constants = '''    public static final float TOWER_PIVOT_Y_PX = -23.0f;
     public static final float ROOF_OPEN_DEG = %(roof)sf;
     public static final float DOOR_OPEN_DEG = %(door)sf;
     public static final float HATCH_OPEN_DEG = %(hatch)sf;
-    public static final float PIPE_RISE_PX = %(pipe)sf;
+    /** Roof extension: how far it slides back onto the lid, and the share of the deploy (max of roof / tower) it takes. */
+    public static final float EXT_TRAVEL_PX = %(ext)sf;
+    public static final float EXT_LEAD = %(lead)sf;
 
     /** LightTexture.FULL_BRIGHT, written out so the class needs no extra imports. */
     private static final int FULL_BRIGHT = 0xF000F0;
@@ -389,7 +435,7 @@ M.java_constants = '''    public static final float TOWER_PIVOT_Y_PX = -23.0f;
     private static final float STRUT_A_Y = %(ay)sf, STRUT_A_Z = %(az)sf;
     private static final float STRUT_B_Y = %(by)sf, STRUT_B_Z = %(bz)sf;
     private static final float STRUT_HALF_PX = %(half)sf;
-''' % dict(roof=ROOF_OPEN_DEG, door=DOOR_OPEN_DEG, hatch=HATCH_OPEN_DEG, pipe=PIPE_RISE, ay=A_Y, az=A_Z, by=B_Y, bz=B_Z,
+''' % dict(roof=ROOF_OPEN_DEG, door=DOOR_OPEN_DEG, hatch=HATCH_OPEN_DEG, ext=EXT_TRAVEL, lead=EXT_LEAD, ay=A_Y, az=A_Z, by=B_Y, bz=B_Z,
            half=STRUT_HALF)
 M.java_fields_extra = '''    private final ModelPart[] cellHatches = new ModelPart[4];
     private final ModelPart[] strutTubes = new ModelPart[2];
@@ -428,7 +474,9 @@ M.java_setup_anim = '''    /**
         float r = (float) Math.toRadians(ROOF_OPEN_DEG * roof);
         this.towerAssembly.xRot = t;
         this.roofLid.xRot = r;
-        this.exhaustPipes.y = -PIPE_RISE_PX * tower;
+
+        // the roof extension slides back onto the lid first (done after EXT_LEAD of the deploy), then lifts with it
+        this.roofExtension.z = -EXT_TRAVEL_PX * clamp01(Math.max(roof, tower) / EXT_LEAD);
 
         float hatchRad = (float) Math.toRadians(HATCH_OPEN_DEG);
         for (int i = 0; i < 4; i++) {
@@ -485,6 +533,7 @@ POSES = {
     'stage3': [3, 0, 1, 1, None],
     'phase1_stowed': [3, 0, 0, 0, None],
     'phase2_doors_hatch': [3, 1, 0, 0, '1,1,0,0'],
+    'phase2b_roof_sliding': [3, 0, 0.06, 0.06, None],
     'phase3_half': [3, 1, 0.5, 0.5, None],
     'phase4_deployed': [3, 1, 1, 1, '1,1,1,1'],
 }
