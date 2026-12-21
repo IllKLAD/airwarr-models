@@ -229,7 +229,7 @@ M.box(T, (-4.5, -8.0, -4.5), (4.5, -6.5, 4.5), BRASS_D, label='column_collar')
 M.box(T, (-3.0, -22.5, -3.0), (3.0, -8.0, 3.0), STEEL_R, {'sides': d_hseams(3, SEAM)}, label='column')
 M.box(T, (-6.0, -24.0, -3.5), (6.0, -22.5, 3.5), STEEL, label='yoke_plate')
 for sg in (-1, 1):
-    a, b = sorted((sg * 3.5, sg * 6.0))
+    a, b = sorted((sg * 4.0, sg * 6.0))
     M.box(T, (a, -31.0, -2.5), (b, -24.0, 2.5), STEEL_R, {'x': d_disc(0.5, 0.42, 0.22, (70, 72, 76), (40, 40, 44))},
           label='yoke_cheek')
 M.box(T, (-6.5, -29.0, -1.0), (6.5, -27.0, 1.0), DARKS, label='trunnion_axle')
@@ -275,7 +275,7 @@ for ri, r in enumerate(RAIL_X):
     M.box(E, (r - 2.0, -5.0, -18.0), (r + 2.0, -2.0, 30.0), STEEL_R, {'x': rail_side}, label=tag)
     M.box(E, (r - 0.5, -5.5, -16.0), (r + 0.5, -5.0, 29.0), DARKS.derive(rgb=(140, 142, 146)), {'up': guide_top},
           label=tag + '_guide')
-    M.box(E, (r - 2.5, -6.5, -19.0), (r + 2.5, -1.0, -16.0), DARKS, {'back': d_rect(0.25, 0.3, 0.75, 0.7, (200, 150, 60))},
+    M.box(E, (r - 2.5, -5.5, -19.0), (r + 2.5, -1.0, -16.0), DARKS, {'back': d_rect(0.25, 0.3, 0.75, 0.7, (200, 150, 60))},
           label=tag + '_rear_block')
     # stirrups (бугелі): brass saddle + two posts
     for zb in (7.0, 20.0):
@@ -286,15 +286,21 @@ for ri, r in enumerate(RAIL_X):
     # brass side panel (as on the photo)
     M.box(E, (r + 2.0, -5.0, 10.0), (r + 2.5, -2.0, 15.0), BRASS, {'x': brass_plate}, label=tag + '_brass_panel')
     # front triangular frame
-    M.box(E, (r - 3.5, -4.0, 26.0), (r + 3.5, -3.0, 27.0), STEEL, label=tag + '_frame_base')
-    M.bar(tag + '_frame_l', E, (r - 3.5, -3.5, 26.45), (r, -11.0, 26.45), 1.0, STEEL, snap='floor')
-    M.bar(tag + '_frame_r', E, (r + 3.5, -3.5, 26.55), (r, -11.0, 26.55), 1.0, STEEL, snap='floor')
+    # (big enough for the 5V27 nose to pass through it: apex above the missile, legs clear of the body)
+    M.box(E, (r - 4.5, -4.0, 27.5), (r + 4.5, -3.0, 28.5), STEEL, label=tag + '_frame_base')
+    M.bar(tag + '_frame_l', E, (r - 4.5, -3.5, 27.95), (r, -15.0, 27.95), 1.0, STEEL, snap='floor')
+    M.bar(tag + '_frame_r', E, (r + 4.5, -3.5, 28.05), (r, -15.0, 28.05), 1.0, STEEL, snap='floor')
 
 # =================================================================== Java contract
 M.java_constants = '''    /** Elevation pivot height in model pixels (5V27 missiles use the same pivot). */
     public static final float PIVOT_Y_PX = -28.0f;
     /** X of the four rails in model pixels. */
     public static final float[] RAIL_X_PX = {-26.4f, -8.8f, 8.8f, 26.4f};
+    /** Top of the rail guide in elevPivot space, px. */
+    public static final float RAIL_TOP_Y_PX = -5.5f;
+    /** Where a 5V27 flight axis lies in elevPivot space (its booster rests on the guide), px.
+     *  Missile placement: (RAIL_X_PX[i], PIVOT_Y_PX, 0) -> xRot(pitch) -> y += MISSILE_AXIS_Y_PX - NevaMissileModel.AXIS_Y_PX. */
+    public static final float MISSILE_AXIS_Y_PX = -9.0f;
 
     // elevation cylinder geometry (turret mount A, beam lug B in elevPivot space), model px
     private static final float CYL_A_Y = -7.5f, CYL_A_Z = 10.0f;
@@ -305,7 +311,8 @@ M.java_setup_anim = '''    /**
      * @param stage       assembly stage 0..3 (1 base plate, 2 rotating node, 3 elevating beam with rails)
      * @param baseYawDeg  yaw of the whole launcher in degrees
      * @param turretYawDeg yaw of the rotating node relative to the base, degrees
-     * @param pitchDeg    elevation of the beam in degrees (positive = rails go up at the front, +Z)
+     * @param pitchDeg    elevation of the beam in degrees (positive = rails go up at the front, +Z);
+     *                    with four 5V27 loaded keep it at 0..70 (at 75 the booster fins reach the ring gear)
      */
     public void setupAnim(int stage, float baseYawDeg, float turretYawDeg, float pitchDeg) {
         this.base.visible = stage >= 1;

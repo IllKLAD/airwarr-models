@@ -73,10 +73,12 @@ def cube_polys(u, v, x, y, z, w, h, d):
 
 
 def collect(tree, all_parts=False):
-    """Walk the dumped tree -> list of quads (world px coords, Y up), uvs in pixels, cube centre."""
+    """Walk the dumped tree -> list of quads (world px coords, Y up), uvs in pixels, cube centre.
+    A node may carry 'tex_id' (scenes with several models); it is inherited by its children."""
     quads = []
 
-    def walk(node, M):
+    def walk(node, M, tid=0):
+        tid = node.get('tex_id', tid)
         if not node['visible'] and not all_parts:
             return
         x, y, z, xr, yr, zr = node['pose']
@@ -85,9 +87,9 @@ def collect(tree, all_parts=False):
             centre = (M2 @ np.array([cx + w / 2, cy + h / 2, cz + d / 2, 1.0]))[:3]
             for verts, uvs in cube_polys(u, v, cx, cy, cz, w, h, d):
                 P = np.array([list(p) + [1.0] for p in verts]) @ M2.T
-                quads.append((P[:, :3], np.array(uvs, float), centre, (node['name'], ci)))
+                quads.append((P[:, :3], np.array(uvs, float), centre, (node['name'], ci, tid)))
         for c in node['children']:
-            walk(c, M2)
+            walk(c, M2, tid)
 
     base = mat4(np.diag([-1.0, -1.0, 1.0]))      # scale(-1, -1, 1)
     walk(tree['root'], base)
@@ -173,8 +175,8 @@ def mc_light(n):
 
 def render(tree, tex_img, yaw, pitch, size=(900, 700), fit=None, ss=2, ground=True, sun=(0.45, 1.0, 0.3)):
     quads = collect(tree)
-    tex = np.array(tex_img.convert('RGBA'))
-    texH_px, texW_px = tex.shape[:2]
+    texs = tex_img if isinstance(tex_img, dict) else {0: tex_img}
+    texs = {k: np.array(v.convert('RGBA')) for k, v in texs.items()}
     tw, th = tree['tex']
     W, H = size[0] * ss, size[1] * ss
     pts = np.concatenate([q[0] for q in quads]) if quads else np.zeros((1, 3))
@@ -231,7 +233,9 @@ def render(tree, tex_img, yaw, pitch, size=(900, 700), fit=None, ss=2, ground=Tr
             sh = np.array(shadow) > 0
             ground_px = ok & sh
             buf_c[ground_px] *= 0.62
-    for Pq, uvs, centre, _ in quads:
+    for Pq, uvs, centre, key in quads:
+        tex = texs[key[2]]
+        texH_px, texW_px = tex.shape[:2]
         pr = cam.project(Pq)
         n = np.cross(Pq[1] - Pq[0], Pq[3] - Pq[0])
         nn = np.linalg.norm(n)

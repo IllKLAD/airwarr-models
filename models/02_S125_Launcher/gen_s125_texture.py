@@ -168,7 +168,7 @@ FONT = {
     '0': ["111", "101", "101", "101", "111"], '1': ["010", "110", "010", "010", "111"],
     '2': ["110", "001", "010", "100", "111"], '3': ["110", "001", "010", "001", "110"],
     '4': ["101", "101", "111", "001", "001"], '5': ["111", "100", "110", "001", "110"],
-    '6': ["011", "100", "111", "101", "111"], '7': ["111", "001", "010", "010", "010"],
+    '6': ["011", "100", "111", "101", "111"], '7': ["111", "001", "001", "010", "010"],
     '8': ["111", "101", "111", "101", "111"], '9': ["111", "101", "111", "001", "110"],
     '-': ["000", "000", "111", "000", "000"], '/': ["001", "001", "010", "100", "100"],
     '.': ["0", "0", "0", "0", "1"], ':': ["0", "1", "0", "1", "0"], ' ': ["00", "00", "00", "00", "00"],
@@ -440,6 +440,66 @@ def d_custom(fn):
     return fn
 
 
+def face_coords(b, face, W, H):
+    """Part-local coordinates of every texel centre of a face: returns dict axis -> 2D array (H, W)."""
+    S = SCALE
+    i = (np.arange(W) + 0.5) / S
+    j = (np.arange(H) + 0.5) / S
+    I, J = np.meshgrid(i, j)
+    x0, y0, z0 = b.x, b.y, b.z
+    x1, y1, z1 = b.x + b.w, b.y + b.h, b.z + b.d
+    if face in ('up', 'down'):
+        return {'x': x0 + I, 'z': z1 - J}
+    if face == 'xneg':
+        return {'z': z1 - I, 'y': y0 + J}
+    if face == 'xpos':
+        return {'z': z0 + I, 'y': y0 + J}
+    if face == 'back':
+        return {'x': x0 + I, 'y': y0 + J}
+    return {'x': x1 - I, 'y': y0 + J}       # front
+
+
+def d_zbands(bands):
+    """Paint rings around a body along Z: bands = [(z0, z1, rgb), ...] in part-local Z.  Works on every
+    face whose texels vary with Z, so a ring continues seamlessly over several boxes."""
+    def f(img, rng, b, face):
+        W, H = img.size
+        c = face_coords(b, face, W, H)
+        if 'z' not in c:
+            return
+        a = np.array(img)
+        for (za, zb, rgb) in bands:
+            m = (c['z'] >= za) & (c['z'] < zb)
+            if m.any():
+                base = a[..., :3][m].astype(np.float32)
+                tint = np.array(rgb, np.float32)
+                lum = base.mean(-1, keepdims=True) / 160.0
+                a[..., :3][m] = np.clip(tint * (0.75 + 0.25 * lum), 0, 255).astype(np.uint8)
+        img.paste(Image.fromarray(a, 'RGBA'))
+    f.box_aware = True
+    return f
+
+
+def d_ztext(text, zc, rgb=(20, 20, 22), yc=None, faces=('xpos', 'xneg')):
+    """Text centred at part-local Z = zc on the side faces (reads correctly from both sides)."""
+    def f(img, rng, b, face):
+        if face not in faces:
+            return
+        W, H = img.size
+        tw = text_width(text)
+        if face == 'xpos':
+            cx = (zc - b.z) * SCALE
+        elif face == 'xneg':
+            cx = (b.z + b.d - zc) * SCALE
+        else:
+            return
+        x0 = int(round(cx - tw / 2))
+        y0 = (H - 5) // 2 if yc is None else int(round((yc - b.y) * SCALE - 2.5))
+        draw_text(img, x0, y0, text, rgb)
+    f.box_aware = True
+    return f
+
+
 # --------------------------------------------------------------------------- #
 #  Model table                                                                #
 # --------------------------------------------------------------------------- #
@@ -570,6 +630,30 @@ class Model:
                  mat, deco, label=name)
         return name, L
 
+    def extract(self, part, class_name, title=''):
+        """A second model made of one subtree of this model; it SHARES the Box objects, so both models use
+        the same UV islands and the same texture.  The subtree root is attached to the new root with the
+        accumulated pose (translations only)."""
+        sub = Model(class_name, self.texture, self.script, title=title)
+        chain, n = [], part
+        while n != 'root':
+            chain.append(self.parts[n])
+            n = self.parts[n].parent
+        for p in chain[1:]:
+            assert all(abs(r) < 1e-12 for r in p.rot), 'extract(): ancestors must not be rotated'
+        pos = tuple(sum(p.pos[i] for p in chain) for i in range(3))
+        top = self.parts[part]
+        sub.part(part, 'root', pos=pos, rot_rad=top.rot, field=top.field)
+        keep = {part}
+        for name in self.order:
+            p = self.parts[name]
+            if name != part and p.parent in keep:
+                keep.add(name)
+                sub.part(name, p.parent, pos=p.pos, rot_rad=p.rot, field=p.field)
+        sub.boxes = [b for b in self.boxes if b.part in keep]
+        sub.shared_layout = True
+        return sub
+
     # ----- UV layout -----
     def layout(self):
         """Shelf packer: every box gets its own island.  Asserts 0 overlaps, 0 out of bounds."""
@@ -626,7 +710,10 @@ class Model:
                 arr = paint_base(W, H, b.mat, rng)
                 img = Image.fromarray(arr.astype(np.uint8), 'RGB').convert('RGBA')
                 for fn in b.deco[face]:
-                    fn(img, rng)
+                    if getattr(fn, 'box_aware', False):
+                        fn(img, rng, b, face)
+                    else:
+                        fn(img, rng)
                 tex.paste(img, (int(round(u0 * S)), int(round(v0 * S))))
         tex = dilate(tex, 2)
         return tex
@@ -1041,7 +1128,7 @@ M.box(T, (-4.5, -8.0, -4.5), (4.5, -6.5, 4.5), BRASS_D, label='column_collar')
 M.box(T, (-3.0, -22.5, -3.0), (3.0, -8.0, 3.0), STEEL_R, {'sides': d_hseams(3, SEAM)}, label='column')
 M.box(T, (-6.0, -24.0, -3.5), (6.0, -22.5, 3.5), STEEL, label='yoke_plate')
 for sg in (-1, 1):
-    a, b = sorted((sg * 3.5, sg * 6.0))
+    a, b = sorted((sg * 4.0, sg * 6.0))
     M.box(T, (a, -31.0, -2.5), (b, -24.0, 2.5), STEEL_R, {'x': d_disc(0.5, 0.42, 0.22, (70, 72, 76), (40, 40, 44))},
           label='yoke_cheek')
 M.box(T, (-6.5, -29.0, -1.0), (6.5, -27.0, 1.0), DARKS, label='trunnion_axle')
@@ -1087,7 +1174,7 @@ for ri, r in enumerate(RAIL_X):
     M.box(E, (r - 2.0, -5.0, -18.0), (r + 2.0, -2.0, 30.0), STEEL_R, {'x': rail_side}, label=tag)
     M.box(E, (r - 0.5, -5.5, -16.0), (r + 0.5, -5.0, 29.0), DARKS.derive(rgb=(140, 142, 146)), {'up': guide_top},
           label=tag + '_guide')
-    M.box(E, (r - 2.5, -6.5, -19.0), (r + 2.5, -1.0, -16.0), DARKS, {'back': d_rect(0.25, 0.3, 0.75, 0.7, (200, 150, 60))},
+    M.box(E, (r - 2.5, -5.5, -19.0), (r + 2.5, -1.0, -16.0), DARKS, {'back': d_rect(0.25, 0.3, 0.75, 0.7, (200, 150, 60))},
           label=tag + '_rear_block')
     # stirrups (бугелі): brass saddle + two posts
     for zb in (7.0, 20.0):
@@ -1098,15 +1185,21 @@ for ri, r in enumerate(RAIL_X):
     # brass side panel (as on the photo)
     M.box(E, (r + 2.0, -5.0, 10.0), (r + 2.5, -2.0, 15.0), BRASS, {'x': brass_plate}, label=tag + '_brass_panel')
     # front triangular frame
-    M.box(E, (r - 3.5, -4.0, 26.0), (r + 3.5, -3.0, 27.0), STEEL, label=tag + '_frame_base')
-    M.bar(tag + '_frame_l', E, (r - 3.5, -3.5, 26.45), (r, -11.0, 26.45), 1.0, STEEL, snap='floor')
-    M.bar(tag + '_frame_r', E, (r + 3.5, -3.5, 26.55), (r, -11.0, 26.55), 1.0, STEEL, snap='floor')
+    # (big enough for the 5V27 nose to pass through it: apex above the missile, legs clear of the body)
+    M.box(E, (r - 4.5, -4.0, 27.5), (r + 4.5, -3.0, 28.5), STEEL, label=tag + '_frame_base')
+    M.bar(tag + '_frame_l', E, (r - 4.5, -3.5, 27.95), (r, -15.0, 27.95), 1.0, STEEL, snap='floor')
+    M.bar(tag + '_frame_r', E, (r + 4.5, -3.5, 28.05), (r, -15.0, 28.05), 1.0, STEEL, snap='floor')
 
 # =================================================================== Java contract
 M.java_constants = '''    /** Elevation pivot height in model pixels (5V27 missiles use the same pivot). */
     public static final float PIVOT_Y_PX = -28.0f;
     /** X of the four rails in model pixels. */
     public static final float[] RAIL_X_PX = {-26.4f, -8.8f, 8.8f, 26.4f};
+    /** Top of the rail guide in elevPivot space, px. */
+    public static final float RAIL_TOP_Y_PX = -5.5f;
+    /** Where a 5V27 flight axis lies in elevPivot space (its booster rests on the guide), px.
+     *  Missile placement: (RAIL_X_PX[i], PIVOT_Y_PX, 0) -> xRot(pitch) -> y += MISSILE_AXIS_Y_PX - NevaMissileModel.AXIS_Y_PX. */
+    public static final float MISSILE_AXIS_Y_PX = -9.0f;
 
     // elevation cylinder geometry (turret mount A, beam lug B in elevPivot space), model px
     private static final float CYL_A_Y = -7.5f, CYL_A_Z = 10.0f;
@@ -1117,7 +1210,8 @@ M.java_setup_anim = '''    /**
      * @param stage       assembly stage 0..3 (1 base plate, 2 rotating node, 3 elevating beam with rails)
      * @param baseYawDeg  yaw of the whole launcher in degrees
      * @param turretYawDeg yaw of the rotating node relative to the base, degrees
-     * @param pitchDeg    elevation of the beam in degrees (positive = rails go up at the front, +Z)
+     * @param pitchDeg    elevation of the beam in degrees (positive = rails go up at the front, +Z);
+     *                    with four 5V27 loaded keep it at 0..70 (at 75 the booster fins reach the ring gear)
      */
     public void setupAnim(int stage, float baseYawDeg, float turretYawDeg, float pitchDeg) {
         this.base.visible = stage >= 1;
@@ -1165,6 +1259,7 @@ if __name__ == '__main__':
         len(MODEL.boxes), len(MODEL.order) - 1, UV, UV, MODEL.uv_usage()))
     print('texture ->', MODEL.texture, tex.size)
     if '--java' in sys.argv:
-        with open(os.path.join(out, MODEL.class_name + '.java'), 'w', encoding='utf-8') as f:
-            f.write(MODEL.emit_java())
-        print('java    ->', MODEL.class_name + '.java')
+        for _m in [MODEL] + list(globals().get('EXTRA_MODELS', [])):
+            with open(os.path.join(out, _m.class_name + '.java'), 'w', encoding='utf-8') as f:
+                f.write(_m.emit_java())
+            print('java    ->', _m.class_name + '.java')

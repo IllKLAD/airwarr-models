@@ -24,6 +24,11 @@ public class S125LauncherModel {
     public static final float PIVOT_Y_PX = -28.0f;
     /** X of the four rails in model pixels. */
     public static final float[] RAIL_X_PX = {-26.4f, -8.8f, 8.8f, 26.4f};
+    /** Top of the rail guide in elevPivot space, px. */
+    public static final float RAIL_TOP_Y_PX = -5.5f;
+    /** Where a 5V27 flight axis lies in elevPivot space (its booster rests on the guide), px.
+     *  Missile placement: (RAIL_X_PX[i], PIVOT_Y_PX, 0) -> xRot(pitch) -> y += MISSILE_AXIS_Y_PX - NevaMissileModel.AXIS_Y_PX. */
+    public static final float MISSILE_AXIS_Y_PX = -9.0f;
 
     // elevation cylinder geometry (turret mount A, beam lug B in elevPivot space), model px
     private static final float CYL_A_Y = -7.5f, CYL_A_Z = 10.0f;
@@ -56,103 +61,103 @@ public class S125LauncherModel {
         PartDefinition base = root.addOrReplaceChild("base", CubeListBuilder.create()
                 .texOffs(243, 165).addBox(-12.5F, -3.5F, -12.5F, 25.0F, 3.5F, 25.0F) // hub_core
                 .texOffs(66, 197).addBox(-15.0F, -3.0F, -7.0F, 2.5F, 3.0F, 14.0F) // hub_tab_x
-                .texOffs(50, 240).addBox(-7.0F, -3.0F, -15.0F, 14.0F, 3.0F, 2.5F) // hub_tab_z
+                .texOffs(123, 242).addBox(-7.0F, -3.0F, -15.0F, 14.0F, 3.0F, 2.5F) // hub_tab_z
                 .texOffs(101, 197).addBox(12.5F, -3.0F, -7.0F, 2.5F, 3.0F, 14.0F) // hub_tab_x
-                .texOffs(85, 240).addBox(-7.0F, -3.0F, 12.5F, 14.0F, 3.0F, 2.5F) // hub_tab_z
-                .texOffs(248, 240).addBox(-3.0F, -3.5F, 19.0F, 6.0F, 1.5F, 3.5F) // display_stand
+                .texOffs(158, 242).addBox(-7.0F, -3.0F, 12.5F, 14.0F, 3.0F, 2.5F) // hub_tab_z
+                .texOffs(321, 242).addBox(-3.0F, -3.5F, 19.0F, 6.0F, 1.5F, 3.5F) // display_stand
                 , PartPose.ZERO);
         PartDefinition turret = base.addOrReplaceChild("turret", CubeListBuilder.create()
                 .texOffs(345, 165).addBox(-10.0F, -5.0F, -10.0F, 20.0F, 1.5F, 20.0F) // slew_disc
-                .texOffs(360, 197).addBox(-11.5F, -4.5F, -4.5F, 1.5F, 1.0F, 9.0F) // slew_tab_x
-                .texOffs(448, 249).addBox(-4.5F, -4.5F, -11.5F, 9.0F, 1.0F, 1.5F) // slew_tab_z
-                .texOffs(383, 197).addBox(10.0F, -4.5F, -4.5F, 1.5F, 1.0F, 9.0F) // slew_tab_x
-                .texOffs(471, 249).addBox(-4.5F, -4.5F, 10.0F, 9.0F, 1.0F, 1.5F) // slew_tab_z
+                .texOffs(80, 217).addBox(-11.5F, -4.5F, -4.5F, 1.5F, 1.0F, 9.0F) // slew_tab_x
+                .texOffs(484, 252).addBox(-4.5F, -4.5F, -11.5F, 9.0F, 1.0F, 1.5F) // slew_tab_z
+                .texOffs(103, 217).addBox(10.0F, -4.5F, -4.5F, 1.5F, 1.0F, 9.0F) // slew_tab_x
+                .texOffs(0, 258).addBox(-4.5F, -4.5F, 10.0F, 9.0F, 1.0F, 1.5F) // slew_tab_z
                 .texOffs(0, 197).addBox(-8.0F, -6.5F, -8.0F, 16.0F, 1.5F, 16.0F) // ring_gear
-                .texOffs(64, 217).addBox(-9.5F, -6.0F, -4.0F, 1.5F, 1.0F, 8.0F) // ring_gear_tab_x
-                .texOffs(0, 254).addBox(-4.0F, -6.0F, -9.5F, 8.0F, 1.0F, 1.5F) // ring_gear_tab_z
-                .texOffs(477, 229).addBox(-14.5F, -7.0F, -2.5F, 5.0F, 2.0F, 5.0F) // pinion
-                .texOffs(22, 240).addBox(-13.5F, -10.5F, -1.5F, 3.0F, 3.5F, 3.0F) // drive_motor
-                .texOffs(85, 217).addBox(8.0F, -6.0F, -4.0F, 1.5F, 1.0F, 8.0F) // ring_gear_tab_x
-                .texOffs(21, 254).addBox(-4.0F, -6.0F, 8.0F, 8.0F, 1.0F, 1.5F) // ring_gear_tab_z
-                .texOffs(0, 240).addBox(9.5F, -7.0F, -2.5F, 5.0F, 2.0F, 5.0F) // pinion
-                .texOffs(36, 240).addBox(10.5F, -10.5F, -1.5F, 3.0F, 3.5F, 3.0F) // drive_motor
-                .texOffs(296, 197).addBox(-4.5F, -8.0F, -4.5F, 9.0F, 1.5F, 9.0F) // column_collar
+                .texOffs(294, 217).addBox(-9.5F, -6.0F, -4.0F, 1.5F, 1.0F, 8.0F) // ring_gear_tab_x
+                .texOffs(23, 258).addBox(-4.0F, -6.0F, -9.5F, 8.0F, 1.0F, 1.5F) // ring_gear_tab_z
+                .texOffs(51, 242).addBox(-14.5F, -7.0F, -2.5F, 5.0F, 2.0F, 5.0F) // pinion
+                .texOffs(95, 242).addBox(-13.5F, -10.5F, -1.5F, 3.0F, 3.5F, 3.0F) // drive_motor
+                .texOffs(315, 217).addBox(8.0F, -6.0F, -4.0F, 1.5F, 1.0F, 8.0F) // ring_gear_tab_x
+                .texOffs(44, 258).addBox(-4.0F, -6.0F, 8.0F, 8.0F, 1.0F, 1.5F) // ring_gear_tab_z
+                .texOffs(73, 242).addBox(9.5F, -7.0F, -2.5F, 5.0F, 2.0F, 5.0F) // pinion
+                .texOffs(109, 242).addBox(10.5F, -10.5F, -1.5F, 3.0F, 3.5F, 3.0F) // drive_motor
+                .texOffs(16, 217).addBox(-4.5F, -8.0F, -4.5F, 9.0F, 1.5F, 9.0F) // column_collar
                 .texOffs(427, 165).addBox(-3.0F, -22.5F, -3.0F, 6.0F, 14.5F, 6.0F) // column
-                .texOffs(24, 217).addBox(-6.0F, -24.0F, -3.5F, 12.0F, 1.5F, 7.0F) // yoke_plate
-                .texOffs(262, 197).addBox(-6.0F, -31.0F, -2.5F, 2.5F, 7.0F, 5.0F) // yoke_cheek
-                .texOffs(279, 197).addBox(3.5F, -31.0F, -2.5F, 2.5F, 7.0F, 5.0F) // yoke_cheek
-                .texOffs(293, 240).addBox(-6.5F, -29.0F, -1.0F, 13.0F, 2.0F, 2.0F) // trunnion_axle
+                .texOffs(254, 217).addBox(-6.0F, -24.0F, -3.5F, 12.0F, 1.5F, 7.0F) // yoke_plate
+                .texOffs(486, 197).addBox(-6.0F, -31.0F, -2.5F, 2.0F, 7.0F, 5.0F) // yoke_cheek
+                .texOffs(0, 217).addBox(4.0F, -31.0F, -2.5F, 2.0F, 7.0F, 5.0F) // yoke_cheek
+                .texOffs(366, 242).addBox(-6.5F, -29.0F, -1.0F, 13.0F, 2.0F, 2.0F) // trunnion_axle
                 , PartPose.ZERO);
         PartDefinition elevPivot = turret.addOrReplaceChild("elev_pivot", CubeListBuilder.create()
-                .texOffs(334, 197).addBox(-3.0F, -2.5F, -3.0F, 6.0F, 5.0F, 6.0F) // beam_hub
-                .texOffs(0, 249).addBox(-32.0F, -2.0F, 2.0F, 25.5F, 1.5F, 1.5F) // chord_l
-                .texOffs(56, 249).addBox(-32.0F, -2.0F, -3.5F, 25.5F, 1.5F, 1.5F) // chord_l
-                .texOffs(112, 249).addBox(-32.0F, 4.0F, 2.0F, 25.5F, 1.5F, 1.5F) // chord_l
-                .texOffs(168, 249).addBox(-32.0F, 4.0F, -3.5F, 25.5F, 1.5F, 1.5F) // chord_l
-                .texOffs(120, 240).addBox(-8.0F, -0.5F, 2.0F, 1.5F, 4.5F, 1.5F) // post_l
-                .texOffs(128, 240).addBox(-8.0F, -0.5F, -3.5F, 1.5F, 4.5F, 1.5F) // post_l
-                .texOffs(136, 240).addBox(-16.0F, -0.5F, 2.0F, 1.5F, 4.5F, 1.5F) // post_l
-                .texOffs(144, 240).addBox(-16.0F, -0.5F, -3.5F, 1.5F, 4.5F, 1.5F) // post_l
-                .texOffs(152, 240).addBox(-24.0F, -0.5F, 2.0F, 1.5F, 4.5F, 1.5F) // post_l
-                .texOffs(160, 240).addBox(-24.0F, -0.5F, -3.5F, 1.5F, 4.5F, 1.5F) // post_l
-                .texOffs(168, 240).addBox(-32.0F, -0.5F, 2.0F, 1.5F, 4.5F, 1.5F) // post_l
-                .texOffs(176, 240).addBox(-32.0F, -0.5F, -3.5F, 1.5F, 4.5F, 1.5F) // post_l
-                .texOffs(224, 249).addBox(6.5F, -2.0F, 2.0F, 25.5F, 1.5F, 1.5F) // chord_r
-                .texOffs(280, 249).addBox(6.5F, -2.0F, -3.5F, 25.5F, 1.5F, 1.5F) // chord_r
-                .texOffs(336, 249).addBox(6.5F, 4.0F, 2.0F, 25.5F, 1.5F, 1.5F) // chord_r
-                .texOffs(392, 249).addBox(6.5F, 4.0F, -3.5F, 25.5F, 1.5F, 1.5F) // chord_r
-                .texOffs(184, 240).addBox(6.5F, -0.5F, 2.0F, 1.5F, 4.5F, 1.5F) // post_r
-                .texOffs(192, 240).addBox(6.5F, -0.5F, -3.5F, 1.5F, 4.5F, 1.5F) // post_r
-                .texOffs(200, 240).addBox(14.5F, -0.5F, 2.0F, 1.5F, 4.5F, 1.5F) // post_r
-                .texOffs(208, 240).addBox(14.5F, -0.5F, -3.5F, 1.5F, 4.5F, 1.5F) // post_r
-                .texOffs(216, 240).addBox(22.5F, -0.5F, 2.0F, 1.5F, 4.5F, 1.5F) // post_r
-                .texOffs(224, 240).addBox(22.5F, -0.5F, -3.5F, 1.5F, 4.5F, 1.5F) // post_r
-                .texOffs(232, 240).addBox(30.5F, -0.5F, 2.0F, 1.5F, 4.5F, 1.5F) // post_r
-                .texOffs(240, 240).addBox(30.5F, -0.5F, -3.5F, 1.5F, 4.5F, 1.5F) // post_r
+                .texOffs(54, 217).addBox(-3.0F, -2.5F, -3.0F, 6.0F, 5.0F, 6.0F) // beam_hub
+                .texOffs(36, 252).addBox(-32.0F, -2.0F, 2.0F, 25.5F, 1.5F, 1.5F) // chord_l
+                .texOffs(92, 252).addBox(-32.0F, -2.0F, -3.5F, 25.5F, 1.5F, 1.5F) // chord_l
+                .texOffs(148, 252).addBox(-32.0F, 4.0F, 2.0F, 25.5F, 1.5F, 1.5F) // chord_l
+                .texOffs(204, 252).addBox(-32.0F, 4.0F, -3.5F, 25.5F, 1.5F, 1.5F) // chord_l
+                .texOffs(193, 242).addBox(-8.0F, -0.5F, 2.0F, 1.5F, 4.5F, 1.5F) // post_l
+                .texOffs(201, 242).addBox(-8.0F, -0.5F, -3.5F, 1.5F, 4.5F, 1.5F) // post_l
+                .texOffs(209, 242).addBox(-16.0F, -0.5F, 2.0F, 1.5F, 4.5F, 1.5F) // post_l
+                .texOffs(217, 242).addBox(-16.0F, -0.5F, -3.5F, 1.5F, 4.5F, 1.5F) // post_l
+                .texOffs(225, 242).addBox(-24.0F, -0.5F, 2.0F, 1.5F, 4.5F, 1.5F) // post_l
+                .texOffs(233, 242).addBox(-24.0F, -0.5F, -3.5F, 1.5F, 4.5F, 1.5F) // post_l
+                .texOffs(241, 242).addBox(-32.0F, -0.5F, 2.0F, 1.5F, 4.5F, 1.5F) // post_l
+                .texOffs(249, 242).addBox(-32.0F, -0.5F, -3.5F, 1.5F, 4.5F, 1.5F) // post_l
+                .texOffs(260, 252).addBox(6.5F, -2.0F, 2.0F, 25.5F, 1.5F, 1.5F) // chord_r
+                .texOffs(316, 252).addBox(6.5F, -2.0F, -3.5F, 25.5F, 1.5F, 1.5F) // chord_r
+                .texOffs(372, 252).addBox(6.5F, 4.0F, 2.0F, 25.5F, 1.5F, 1.5F) // chord_r
+                .texOffs(428, 252).addBox(6.5F, 4.0F, -3.5F, 25.5F, 1.5F, 1.5F) // chord_r
+                .texOffs(257, 242).addBox(6.5F, -0.5F, 2.0F, 1.5F, 4.5F, 1.5F) // post_r
+                .texOffs(265, 242).addBox(6.5F, -0.5F, -3.5F, 1.5F, 4.5F, 1.5F) // post_r
+                .texOffs(273, 242).addBox(14.5F, -0.5F, 2.0F, 1.5F, 4.5F, 1.5F) // post_r
+                .texOffs(281, 242).addBox(14.5F, -0.5F, -3.5F, 1.5F, 4.5F, 1.5F) // post_r
+                .texOffs(289, 242).addBox(22.5F, -0.5F, 2.0F, 1.5F, 4.5F, 1.5F) // post_r
+                .texOffs(297, 242).addBox(22.5F, -0.5F, -3.5F, 1.5F, 4.5F, 1.5F) // post_r
+                .texOffs(305, 242).addBox(30.5F, -0.5F, 2.0F, 1.5F, 4.5F, 1.5F) // post_r
+                .texOffs(313, 242).addBox(30.5F, -0.5F, -3.5F, 1.5F, 4.5F, 1.5F) // post_r
                 .texOffs(0, 0).addBox(-28.4F, -5.0F, -18.0F, 4.0F, 3.0F, 48.0F) // rail0
                 .texOffs(0, 53).addBox(-26.9F, -5.5F, -16.0F, 1.0F, 0.5F, 45.0F) // rail0_guide
-                .texOffs(240, 229).addBox(-28.9F, -6.5F, -19.0F, 5.0F, 5.5F, 3.0F) // rail0_rear_block
-                .texOffs(325, 240).addBox(-28.9F, -6.0F, 5.5F, 5.0F, 1.0F, 3.0F) // rail0_saddle
-                .texOffs(406, 197).addBox(-29.9F, -10.0F, 6.0F, 1.0F, 8.0F, 2.0F) // rail0_stirrup_post
-                .texOffs(414, 197).addBox(-23.9F, -10.0F, 6.0F, 1.0F, 8.0F, 2.0F) // rail0_stirrup_post
-                .texOffs(343, 240).addBox(-28.9F, -6.0F, 18.5F, 5.0F, 1.0F, 3.0F) // rail0_saddle
-                .texOffs(422, 197).addBox(-29.9F, -10.0F, 19.0F, 1.0F, 8.0F, 2.0F) // rail0_stirrup_post
-                .texOffs(430, 197).addBox(-23.9F, -10.0F, 19.0F, 1.0F, 8.0F, 2.0F) // rail0_stirrup_post
-                .texOffs(400, 229).addBox(-24.4F, -5.0F, 10.0F, 0.5F, 3.0F, 5.0F) // rail0_brass_panel
-                .texOffs(58, 254).addBox(-29.9F, -4.0F, 26.0F, 7.0F, 1.0F, 1.0F) // rail0_frame_base
+                .texOffs(408, 231).addBox(-28.9F, -5.5F, -19.0F, 5.0F, 4.5F, 3.0F) // rail0_rear_block
+                .texOffs(398, 242).addBox(-28.9F, -6.0F, 5.5F, 5.0F, 1.0F, 3.0F) // rail0_saddle
+                .texOffs(126, 217).addBox(-29.9F, -10.0F, 6.0F, 1.0F, 8.0F, 2.0F) // rail0_stirrup_post
+                .texOffs(134, 217).addBox(-23.9F, -10.0F, 6.0F, 1.0F, 8.0F, 2.0F) // rail0_stirrup_post
+                .texOffs(416, 242).addBox(-28.9F, -6.0F, 18.5F, 5.0F, 1.0F, 3.0F) // rail0_saddle
+                .texOffs(142, 217).addBox(-29.9F, -10.0F, 19.0F, 1.0F, 8.0F, 2.0F) // rail0_stirrup_post
+                .texOffs(150, 217).addBox(-23.9F, -10.0F, 19.0F, 1.0F, 8.0F, 2.0F) // rail0_stirrup_post
+                .texOffs(480, 231).addBox(-24.4F, -5.0F, 10.0F, 0.5F, 3.0F, 5.0F) // rail0_brass_panel
+                .texOffs(81, 258).addBox(-30.9F, -4.0F, 27.5F, 9.0F, 1.0F, 1.0F) // rail0_frame_base
                 .texOffs(106, 0).addBox(-10.8F, -5.0F, -18.0F, 4.0F, 3.0F, 48.0F) // rail1
                 .texOffs(94, 53).addBox(-9.3F, -5.5F, -16.0F, 1.0F, 0.5F, 45.0F) // rail1_guide
-                .texOffs(258, 229).addBox(-11.3F, -6.5F, -19.0F, 5.0F, 5.5F, 3.0F) // rail1_rear_block
-                .texOffs(361, 240).addBox(-11.3F, -6.0F, 5.5F, 5.0F, 1.0F, 3.0F) // rail1_saddle
-                .texOffs(438, 197).addBox(-12.3F, -10.0F, 6.0F, 1.0F, 8.0F, 2.0F) // rail1_stirrup_post
-                .texOffs(446, 197).addBox(-6.3F, -10.0F, 6.0F, 1.0F, 8.0F, 2.0F) // rail1_stirrup_post
-                .texOffs(379, 240).addBox(-11.3F, -6.0F, 18.5F, 5.0F, 1.0F, 3.0F) // rail1_saddle
-                .texOffs(454, 197).addBox(-12.3F, -10.0F, 19.0F, 1.0F, 8.0F, 2.0F) // rail1_stirrup_post
-                .texOffs(462, 197).addBox(-6.3F, -10.0F, 19.0F, 1.0F, 8.0F, 2.0F) // rail1_stirrup_post
-                .texOffs(413, 229).addBox(-6.8F, -5.0F, 10.0F, 0.5F, 3.0F, 5.0F) // rail1_brass_panel
-                .texOffs(76, 254).addBox(-12.3F, -4.0F, 26.0F, 7.0F, 1.0F, 1.0F) // rail1_frame_base
+                .texOffs(426, 231).addBox(-11.3F, -5.5F, -19.0F, 5.0F, 4.5F, 3.0F) // rail1_rear_block
+                .texOffs(434, 242).addBox(-11.3F, -6.0F, 5.5F, 5.0F, 1.0F, 3.0F) // rail1_saddle
+                .texOffs(158, 217).addBox(-12.3F, -10.0F, 6.0F, 1.0F, 8.0F, 2.0F) // rail1_stirrup_post
+                .texOffs(166, 217).addBox(-6.3F, -10.0F, 6.0F, 1.0F, 8.0F, 2.0F) // rail1_stirrup_post
+                .texOffs(452, 242).addBox(-11.3F, -6.0F, 18.5F, 5.0F, 1.0F, 3.0F) // rail1_saddle
+                .texOffs(174, 217).addBox(-12.3F, -10.0F, 19.0F, 1.0F, 8.0F, 2.0F) // rail1_stirrup_post
+                .texOffs(182, 217).addBox(-6.3F, -10.0F, 19.0F, 1.0F, 8.0F, 2.0F) // rail1_stirrup_post
+                .texOffs(493, 231).addBox(-6.8F, -5.0F, 10.0F, 0.5F, 3.0F, 5.0F) // rail1_brass_panel
+                .texOffs(103, 258).addBox(-13.3F, -4.0F, 27.5F, 9.0F, 1.0F, 1.0F) // rail1_frame_base
                 .texOffs(212, 0).addBox(6.8F, -5.0F, -18.0F, 4.0F, 3.0F, 48.0F) // rail2
                 .texOffs(188, 53).addBox(8.3F, -5.5F, -16.0F, 1.0F, 0.5F, 45.0F) // rail2_guide
-                .texOffs(276, 229).addBox(6.3F, -6.5F, -19.0F, 5.0F, 5.5F, 3.0F) // rail2_rear_block
-                .texOffs(397, 240).addBox(6.3F, -6.0F, 5.5F, 5.0F, 1.0F, 3.0F) // rail2_saddle
-                .texOffs(470, 197).addBox(5.3F, -10.0F, 6.0F, 1.0F, 8.0F, 2.0F) // rail2_stirrup_post
-                .texOffs(478, 197).addBox(11.3F, -10.0F, 6.0F, 1.0F, 8.0F, 2.0F) // rail2_stirrup_post
-                .texOffs(415, 240).addBox(6.3F, -6.0F, 18.5F, 5.0F, 1.0F, 3.0F) // rail2_saddle
-                .texOffs(486, 197).addBox(5.3F, -10.0F, 19.0F, 1.0F, 8.0F, 2.0F) // rail2_stirrup_post
-                .texOffs(494, 197).addBox(11.3F, -10.0F, 19.0F, 1.0F, 8.0F, 2.0F) // rail2_stirrup_post
-                .texOffs(426, 229).addBox(10.8F, -5.0F, 10.0F, 0.5F, 3.0F, 5.0F) // rail2_brass_panel
-                .texOffs(94, 254).addBox(5.3F, -4.0F, 26.0F, 7.0F, 1.0F, 1.0F) // rail2_frame_base
+                .texOffs(444, 231).addBox(6.3F, -5.5F, -19.0F, 5.0F, 4.5F, 3.0F) // rail2_rear_block
+                .texOffs(470, 242).addBox(6.3F, -6.0F, 5.5F, 5.0F, 1.0F, 3.0F) // rail2_saddle
+                .texOffs(190, 217).addBox(5.3F, -10.0F, 6.0F, 1.0F, 8.0F, 2.0F) // rail2_stirrup_post
+                .texOffs(198, 217).addBox(11.3F, -10.0F, 6.0F, 1.0F, 8.0F, 2.0F) // rail2_stirrup_post
+                .texOffs(488, 242).addBox(6.3F, -6.0F, 18.5F, 5.0F, 1.0F, 3.0F) // rail2_saddle
+                .texOffs(206, 217).addBox(5.3F, -10.0F, 19.0F, 1.0F, 8.0F, 2.0F) // rail2_stirrup_post
+                .texOffs(214, 217).addBox(11.3F, -10.0F, 19.0F, 1.0F, 8.0F, 2.0F) // rail2_stirrup_post
+                .texOffs(0, 242).addBox(10.8F, -5.0F, 10.0F, 0.5F, 3.0F, 5.0F) // rail2_brass_panel
+                .texOffs(125, 258).addBox(4.3F, -4.0F, 27.5F, 9.0F, 1.0F, 1.0F) // rail2_frame_base
                 .texOffs(318, 0).addBox(24.4F, -5.0F, -18.0F, 4.0F, 3.0F, 48.0F) // rail3
                 .texOffs(282, 53).addBox(25.9F, -5.5F, -16.0F, 1.0F, 0.5F, 45.0F) // rail3_guide
-                .texOffs(294, 229).addBox(23.9F, -6.5F, -19.0F, 5.0F, 5.5F, 3.0F) // rail3_rear_block
-                .texOffs(433, 240).addBox(23.9F, -6.0F, 5.5F, 5.0F, 1.0F, 3.0F) // rail3_saddle
-                .texOffs(502, 197).addBox(22.9F, -10.0F, 6.0F, 1.0F, 8.0F, 2.0F) // rail3_stirrup_post
-                .texOffs(0, 217).addBox(28.9F, -10.0F, 6.0F, 1.0F, 8.0F, 2.0F) // rail3_stirrup_post
-                .texOffs(451, 240).addBox(23.9F, -6.0F, 18.5F, 5.0F, 1.0F, 3.0F) // rail3_saddle
-                .texOffs(8, 217).addBox(22.9F, -10.0F, 19.0F, 1.0F, 8.0F, 2.0F) // rail3_stirrup_post
-                .texOffs(16, 217).addBox(28.9F, -10.0F, 19.0F, 1.0F, 8.0F, 2.0F) // rail3_stirrup_post
-                .texOffs(439, 229).addBox(28.4F, -5.0F, 10.0F, 0.5F, 3.0F, 5.0F) // rail3_brass_panel
-                .texOffs(112, 254).addBox(22.9F, -4.0F, 26.0F, 7.0F, 1.0F, 1.0F) // rail3_frame_base
+                .texOffs(462, 231).addBox(23.9F, -5.5F, -19.0F, 5.0F, 4.5F, 3.0F) // rail3_rear_block
+                .texOffs(0, 252).addBox(23.9F, -6.0F, 5.5F, 5.0F, 1.0F, 3.0F) // rail3_saddle
+                .texOffs(222, 217).addBox(22.9F, -10.0F, 6.0F, 1.0F, 8.0F, 2.0F) // rail3_stirrup_post
+                .texOffs(230, 217).addBox(28.9F, -10.0F, 6.0F, 1.0F, 8.0F, 2.0F) // rail3_stirrup_post
+                .texOffs(18, 252).addBox(23.9F, -6.0F, 18.5F, 5.0F, 1.0F, 3.0F) // rail3_saddle
+                .texOffs(238, 217).addBox(22.9F, -10.0F, 19.0F, 1.0F, 8.0F, 2.0F) // rail3_stirrup_post
+                .texOffs(246, 217).addBox(28.9F, -10.0F, 19.0F, 1.0F, 8.0F, 2.0F) // rail3_stirrup_post
+                .texOffs(13, 242).addBox(28.4F, -5.0F, 10.0F, 0.5F, 3.0F, 5.0F) // rail3_brass_panel
+                .texOffs(147, 258).addBox(21.9F, -4.0F, 27.5F, 9.0F, 1.0F, 1.0F) // rail3_frame_base
                 , PartPose.offset(0.0F, -28.0F, 0.0F));
         base.addOrReplaceChild("plate_00", CubeListBuilder.create()
                 .texOffs(376, 53).addBox(-5.75F, -2.0F, 0.0F, 11.5F, 2.0F, 28.0F) // plate_00
@@ -203,132 +208,132 @@ public class S125LauncherModel {
                 .texOffs(162, 165).addBox(-5.75F, -1.5F, 0.0F, 11.5F, 1.5F, 28.0F) // plate_15
                 , PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.0F, 5.8905F, 0.0F));
         base.addOrReplaceChild("display", CubeListBuilder.create()
-                .texOffs(452, 229).addBox(-5.0F, -5.0F, -1.5F, 10.0F, 5.0F, 1.5F) // display_5p73
+                .texOffs(26, 242).addBox(-5.0F, -5.0F, -1.5F, 10.0F, 5.0F, 1.5F) // display_5p73
                 , PartPose.offsetAndRotation(0.0F, -2.0F, 22.0F, 0.5236F, 0.0F, 0.0F));
         base.addOrReplaceChild("cabinet_0", CubeListBuilder.create()
-                .texOffs(312, 229).addBox(-3.0F, -6.0F, 18.0F, 6.0F, 4.0F, 4.0F) // cabinet_0
+                .texOffs(320, 231).addBox(-3.0F, -6.0F, 18.0F, 6.0F, 4.0F, 4.0F) // cabinet_0
                 , PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.0F, 0.7854F, 0.0F));
         base.addOrReplaceChild("cabinet_1", CubeListBuilder.create()
-                .texOffs(334, 229).addBox(-3.0F, -6.0F, 18.0F, 6.0F, 4.0F, 4.0F) // cabinet_1
+                .texOffs(342, 231).addBox(-3.0F, -6.0F, 18.0F, 6.0F, 4.0F, 4.0F) // cabinet_1
                 , PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.0F, 2.3562F, 0.0F));
         base.addOrReplaceChild("cabinet_2", CubeListBuilder.create()
-                .texOffs(356, 229).addBox(-3.0F, -6.0F, 18.0F, 6.0F, 4.0F, 4.0F) // cabinet_2
+                .texOffs(364, 231).addBox(-3.0F, -6.0F, 18.0F, 6.0F, 4.0F, 4.0F) // cabinet_2
                 , PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.0F, 3.927F, 0.0F));
         base.addOrReplaceChild("cabinet_3", CubeListBuilder.create()
-                .texOffs(378, 229).addBox(-3.0F, -6.0F, 18.0F, 6.0F, 4.0F, 4.0F) // cabinet_3
+                .texOffs(386, 231).addBox(-3.0F, -6.0F, 18.0F, 6.0F, 4.0F, 4.0F) // cabinet_3
                 , PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.0F, 5.4978F, 0.0F));
         PartDefinition cylL = turret.addOrReplaceChild("cyl_l", CubeListBuilder.create()
                 .texOffs(136, 197).addBox(-1.25F, -1.25F, -1.0F, 2.5F, 2.5F, 14.0F) // cyl_body_l
-                .texOffs(269, 240).addBox(-1.75F, -1.75F, -2.5F, 3.5F, 3.5F, 1.5F) // cyl_mount_l
+                .texOffs(342, 242).addBox(-1.75F, -1.75F, -2.5F, 3.5F, 3.5F, 1.5F) // cyl_mount_l
                 , PartPose.offsetAndRotation(-8.0F, -7.5F, 10.0F, 2.021F, 0.0F, 0.0F));
         cylL.addOrReplaceChild("rod_l", CubeListBuilder.create()
                 .texOffs(206, 197).addBox(-0.5F, -0.5F, 0.0F, 1.0F, 1.0F, 12.0F) // cyl_rod_l
-                .texOffs(42, 254).addBox(-1.0F, -1.0F, 11.5F, 2.0F, 2.0F, 1.0F) // rod_eye_l
+                .texOffs(65, 258).addBox(-1.0F, -1.0F, 11.5F, 2.0F, 2.0F, 1.0F) // rod_eye_l
                 , PartPose.offset(0.0F, 0.0F, 4.6602F));
         PartDefinition cylR = turret.addOrReplaceChild("cyl_r", CubeListBuilder.create()
                 .texOffs(171, 197).addBox(-1.25F, -1.25F, -1.0F, 2.5F, 2.5F, 14.0F) // cyl_body_r
-                .texOffs(281, 240).addBox(-1.75F, -1.75F, -2.5F, 3.5F, 3.5F, 1.5F) // cyl_mount_r
+                .texOffs(354, 242).addBox(-1.75F, -1.75F, -2.5F, 3.5F, 3.5F, 1.5F) // cyl_mount_r
                 , PartPose.offsetAndRotation(8.0F, -7.5F, 10.0F, 2.021F, 0.0F, 0.0F));
         cylR.addOrReplaceChild("rod_r", CubeListBuilder.create()
                 .texOffs(234, 197).addBox(-0.5F, -0.5F, 0.0F, 1.0F, 1.0F, 12.0F) // cyl_rod_r
-                .texOffs(50, 254).addBox(-1.0F, -1.0F, 11.5F, 2.0F, 2.0F, 1.0F) // rod_eye_r
+                .texOffs(73, 258).addBox(-1.0F, -1.0F, 11.5F, 2.0F, 2.0F, 1.0F) // rod_eye_r
                 , PartPose.offset(0.0F, 0.0F, 4.6602F));
         elevPivot.addOrReplaceChild("diag_l0f_a", CubeListBuilder.create()
-                .texOffs(106, 217).addBox(-0.5F, -0.5F, 0.0F, 1.0F, 1.0F, 8.0F) // diag_l0f_a
+                .texOffs(336, 217).addBox(-0.5F, -0.5F, 0.0F, 1.0F, 1.0F, 8.0F) // diag_l0f_a
                 , PartPose.offsetAndRotation(-8.0F, -0.5F, 2.8F, -0.6055F, -1.5708F, 0.0F));
         elevPivot.addOrReplaceChild("diag_l0f_b", CubeListBuilder.create()
-                .texOffs(126, 217).addBox(-0.5F, -0.5F, 0.0F, 1.0F, 1.0F, 8.0F) // diag_l0f_b
+                .texOffs(356, 217).addBox(-0.5F, -0.5F, 0.0F, 1.0F, 1.0F, 8.0F) // diag_l0f_b
                 , PartPose.offsetAndRotation(-8.0F, 4.0F, 2.7F, 0.6055F, -1.5708F, 0.0F));
         elevPivot.addOrReplaceChild("diag_l0b_a", CubeListBuilder.create()
-                .texOffs(146, 217).addBox(-0.5F, -0.5F, 0.0F, 1.0F, 1.0F, 8.0F) // diag_l0b_a
+                .texOffs(376, 217).addBox(-0.5F, -0.5F, 0.0F, 1.0F, 1.0F, 8.0F) // diag_l0b_a
                 , PartPose.offsetAndRotation(-8.0F, -0.5F, -2.7F, -0.6055F, -1.5708F, 0.0F));
         elevPivot.addOrReplaceChild("diag_l0b_b", CubeListBuilder.create()
-                .texOffs(166, 217).addBox(-0.5F, -0.5F, 0.0F, 1.0F, 1.0F, 8.0F) // diag_l0b_b
+                .texOffs(396, 217).addBox(-0.5F, -0.5F, 0.0F, 1.0F, 1.0F, 8.0F) // diag_l0b_b
                 , PartPose.offsetAndRotation(-8.0F, 4.0F, -2.8F, 0.6055F, -1.5708F, 0.0F));
         elevPivot.addOrReplaceChild("diag_l1f_a", CubeListBuilder.create()
-                .texOffs(186, 217).addBox(-0.5F, -0.5F, 0.0F, 1.0F, 1.0F, 8.0F) // diag_l1f_a
+                .texOffs(416, 217).addBox(-0.5F, -0.5F, 0.0F, 1.0F, 1.0F, 8.0F) // diag_l1f_a
                 , PartPose.offsetAndRotation(-16.0F, -0.5F, 2.8F, -0.6055F, -1.5708F, 0.0F));
         elevPivot.addOrReplaceChild("diag_l1f_b", CubeListBuilder.create()
-                .texOffs(206, 217).addBox(-0.5F, -0.5F, 0.0F, 1.0F, 1.0F, 8.0F) // diag_l1f_b
+                .texOffs(436, 217).addBox(-0.5F, -0.5F, 0.0F, 1.0F, 1.0F, 8.0F) // diag_l1f_b
                 , PartPose.offsetAndRotation(-16.0F, 4.0F, 2.7F, 0.6055F, -1.5708F, 0.0F));
         elevPivot.addOrReplaceChild("diag_l1b_a", CubeListBuilder.create()
-                .texOffs(226, 217).addBox(-0.5F, -0.5F, 0.0F, 1.0F, 1.0F, 8.0F) // diag_l1b_a
+                .texOffs(456, 217).addBox(-0.5F, -0.5F, 0.0F, 1.0F, 1.0F, 8.0F) // diag_l1b_a
                 , PartPose.offsetAndRotation(-16.0F, -0.5F, -2.7F, -0.6055F, -1.5708F, 0.0F));
         elevPivot.addOrReplaceChild("diag_l1b_b", CubeListBuilder.create()
-                .texOffs(246, 217).addBox(-0.5F, -0.5F, 0.0F, 1.0F, 1.0F, 8.0F) // diag_l1b_b
+                .texOffs(476, 217).addBox(-0.5F, -0.5F, 0.0F, 1.0F, 1.0F, 8.0F) // diag_l1b_b
                 , PartPose.offsetAndRotation(-16.0F, 4.0F, -2.8F, 0.6055F, -1.5708F, 0.0F));
         elevPivot.addOrReplaceChild("diag_l2f_a", CubeListBuilder.create()
-                .texOffs(266, 217).addBox(-0.5F, -0.5F, 0.0F, 1.0F, 1.0F, 8.0F) // diag_l2f_a
+                .texOffs(0, 231).addBox(-0.5F, -0.5F, 0.0F, 1.0F, 1.0F, 8.0F) // diag_l2f_a
                 , PartPose.offsetAndRotation(-24.0F, -0.5F, 2.8F, -0.6055F, -1.5708F, 0.0F));
         elevPivot.addOrReplaceChild("diag_l2f_b", CubeListBuilder.create()
-                .texOffs(286, 217).addBox(-0.5F, -0.5F, 0.0F, 1.0F, 1.0F, 8.0F) // diag_l2f_b
+                .texOffs(20, 231).addBox(-0.5F, -0.5F, 0.0F, 1.0F, 1.0F, 8.0F) // diag_l2f_b
                 , PartPose.offsetAndRotation(-24.0F, 4.0F, 2.7F, 0.6055F, -1.5708F, 0.0F));
         elevPivot.addOrReplaceChild("diag_l2b_a", CubeListBuilder.create()
-                .texOffs(306, 217).addBox(-0.5F, -0.5F, 0.0F, 1.0F, 1.0F, 8.0F) // diag_l2b_a
+                .texOffs(40, 231).addBox(-0.5F, -0.5F, 0.0F, 1.0F, 1.0F, 8.0F) // diag_l2b_a
                 , PartPose.offsetAndRotation(-24.0F, -0.5F, -2.7F, -0.6055F, -1.5708F, 0.0F));
         elevPivot.addOrReplaceChild("diag_l2b_b", CubeListBuilder.create()
-                .texOffs(326, 217).addBox(-0.5F, -0.5F, 0.0F, 1.0F, 1.0F, 8.0F) // diag_l2b_b
+                .texOffs(60, 231).addBox(-0.5F, -0.5F, 0.0F, 1.0F, 1.0F, 8.0F) // diag_l2b_b
                 , PartPose.offsetAndRotation(-24.0F, 4.0F, -2.8F, 0.6055F, -1.5708F, 0.0F));
         elevPivot.addOrReplaceChild("diag_r0f_a", CubeListBuilder.create()
-                .texOffs(346, 217).addBox(-0.5F, -0.5F, 0.0F, 1.0F, 1.0F, 8.0F) // diag_r0f_a
+                .texOffs(80, 231).addBox(-0.5F, -0.5F, 0.0F, 1.0F, 1.0F, 8.0F) // diag_r0f_a
                 , PartPose.offsetAndRotation(8.0F, -0.5F, 2.8F, -0.6055F, 1.5708F, 0.0F));
         elevPivot.addOrReplaceChild("diag_r0f_b", CubeListBuilder.create()
-                .texOffs(366, 217).addBox(-0.5F, -0.5F, 0.0F, 1.0F, 1.0F, 8.0F) // diag_r0f_b
+                .texOffs(100, 231).addBox(-0.5F, -0.5F, 0.0F, 1.0F, 1.0F, 8.0F) // diag_r0f_b
                 , PartPose.offsetAndRotation(8.0F, 4.0F, 2.7F, 0.6055F, 1.5708F, 0.0F));
         elevPivot.addOrReplaceChild("diag_r0b_a", CubeListBuilder.create()
-                .texOffs(386, 217).addBox(-0.5F, -0.5F, 0.0F, 1.0F, 1.0F, 8.0F) // diag_r0b_a
+                .texOffs(120, 231).addBox(-0.5F, -0.5F, 0.0F, 1.0F, 1.0F, 8.0F) // diag_r0b_a
                 , PartPose.offsetAndRotation(8.0F, -0.5F, -2.7F, -0.6055F, 1.5708F, 0.0F));
         elevPivot.addOrReplaceChild("diag_r0b_b", CubeListBuilder.create()
-                .texOffs(406, 217).addBox(-0.5F, -0.5F, 0.0F, 1.0F, 1.0F, 8.0F) // diag_r0b_b
+                .texOffs(140, 231).addBox(-0.5F, -0.5F, 0.0F, 1.0F, 1.0F, 8.0F) // diag_r0b_b
                 , PartPose.offsetAndRotation(8.0F, 4.0F, -2.8F, 0.6055F, 1.5708F, 0.0F));
         elevPivot.addOrReplaceChild("diag_r1f_a", CubeListBuilder.create()
-                .texOffs(426, 217).addBox(-0.5F, -0.5F, 0.0F, 1.0F, 1.0F, 8.0F) // diag_r1f_a
+                .texOffs(160, 231).addBox(-0.5F, -0.5F, 0.0F, 1.0F, 1.0F, 8.0F) // diag_r1f_a
                 , PartPose.offsetAndRotation(16.0F, -0.5F, 2.8F, -0.6055F, 1.5708F, 0.0F));
         elevPivot.addOrReplaceChild("diag_r1f_b", CubeListBuilder.create()
-                .texOffs(446, 217).addBox(-0.5F, -0.5F, 0.0F, 1.0F, 1.0F, 8.0F) // diag_r1f_b
+                .texOffs(180, 231).addBox(-0.5F, -0.5F, 0.0F, 1.0F, 1.0F, 8.0F) // diag_r1f_b
                 , PartPose.offsetAndRotation(16.0F, 4.0F, 2.7F, 0.6055F, 1.5708F, 0.0F));
         elevPivot.addOrReplaceChild("diag_r1b_a", CubeListBuilder.create()
-                .texOffs(466, 217).addBox(-0.5F, -0.5F, 0.0F, 1.0F, 1.0F, 8.0F) // diag_r1b_a
+                .texOffs(200, 231).addBox(-0.5F, -0.5F, 0.0F, 1.0F, 1.0F, 8.0F) // diag_r1b_a
                 , PartPose.offsetAndRotation(16.0F, -0.5F, -2.7F, -0.6055F, 1.5708F, 0.0F));
         elevPivot.addOrReplaceChild("diag_r1b_b", CubeListBuilder.create()
-                .texOffs(486, 217).addBox(-0.5F, -0.5F, 0.0F, 1.0F, 1.0F, 8.0F) // diag_r1b_b
+                .texOffs(220, 231).addBox(-0.5F, -0.5F, 0.0F, 1.0F, 1.0F, 8.0F) // diag_r1b_b
                 , PartPose.offsetAndRotation(16.0F, 4.0F, -2.8F, 0.6055F, 1.5708F, 0.0F));
         elevPivot.addOrReplaceChild("diag_r2f_a", CubeListBuilder.create()
-                .texOffs(0, 229).addBox(-0.5F, -0.5F, 0.0F, 1.0F, 1.0F, 8.0F) // diag_r2f_a
+                .texOffs(240, 231).addBox(-0.5F, -0.5F, 0.0F, 1.0F, 1.0F, 8.0F) // diag_r2f_a
                 , PartPose.offsetAndRotation(24.0F, -0.5F, 2.8F, -0.6055F, 1.5708F, 0.0F));
         elevPivot.addOrReplaceChild("diag_r2f_b", CubeListBuilder.create()
-                .texOffs(20, 229).addBox(-0.5F, -0.5F, 0.0F, 1.0F, 1.0F, 8.0F) // diag_r2f_b
+                .texOffs(260, 231).addBox(-0.5F, -0.5F, 0.0F, 1.0F, 1.0F, 8.0F) // diag_r2f_b
                 , PartPose.offsetAndRotation(24.0F, 4.0F, 2.7F, 0.6055F, 1.5708F, 0.0F));
         elevPivot.addOrReplaceChild("diag_r2b_a", CubeListBuilder.create()
-                .texOffs(40, 229).addBox(-0.5F, -0.5F, 0.0F, 1.0F, 1.0F, 8.0F) // diag_r2b_a
+                .texOffs(280, 231).addBox(-0.5F, -0.5F, 0.0F, 1.0F, 1.0F, 8.0F) // diag_r2b_a
                 , PartPose.offsetAndRotation(24.0F, -0.5F, -2.7F, -0.6055F, 1.5708F, 0.0F));
         elevPivot.addOrReplaceChild("diag_r2b_b", CubeListBuilder.create()
-                .texOffs(60, 229).addBox(-0.5F, -0.5F, 0.0F, 1.0F, 1.0F, 8.0F) // diag_r2b_b
+                .texOffs(300, 231).addBox(-0.5F, -0.5F, 0.0F, 1.0F, 1.0F, 8.0F) // diag_r2b_b
                 , PartPose.offsetAndRotation(24.0F, 4.0F, -2.8F, 0.6055F, 1.5708F, 0.0F));
         elevPivot.addOrReplaceChild("rail0_frame_l", CubeListBuilder.create()
-                .texOffs(80, 229).addBox(-0.5F, -0.5F, 0.0F, 1.0F, 1.0F, 8.0F) // rail0_frame_l
-                , PartPose.offsetAndRotation(-29.9F, -3.5F, 26.45F, 1.1342F, 1.5708F, 0.0F));
+                .texOffs(262, 197).addBox(-0.5F, -0.5F, 0.0F, 1.0F, 1.0F, 12.0F) // rail0_frame_l
+                , PartPose.offsetAndRotation(-30.9F, -3.5F, 27.95F, 1.1978F, 1.5708F, 0.0F));
         elevPivot.addOrReplaceChild("rail0_frame_r", CubeListBuilder.create()
-                .texOffs(100, 229).addBox(-0.5F, -0.5F, 0.0F, 1.0F, 1.0F, 8.0F) // rail0_frame_r
-                , PartPose.offsetAndRotation(-22.9F, -3.5F, 26.55F, 1.1342F, -1.5708F, 0.0F));
+                .texOffs(290, 197).addBox(-0.5F, -0.5F, 0.0F, 1.0F, 1.0F, 12.0F) // rail0_frame_r
+                , PartPose.offsetAndRotation(-21.9F, -3.5F, 28.05F, 1.1978F, -1.5708F, 0.0F));
         elevPivot.addOrReplaceChild("rail1_frame_l", CubeListBuilder.create()
-                .texOffs(120, 229).addBox(-0.5F, -0.5F, 0.0F, 1.0F, 1.0F, 8.0F) // rail1_frame_l
-                , PartPose.offsetAndRotation(-12.3F, -3.5F, 26.45F, 1.1342F, 1.5708F, 0.0F));
+                .texOffs(318, 197).addBox(-0.5F, -0.5F, 0.0F, 1.0F, 1.0F, 12.0F) // rail1_frame_l
+                , PartPose.offsetAndRotation(-13.3F, -3.5F, 27.95F, 1.1978F, 1.5708F, 0.0F));
         elevPivot.addOrReplaceChild("rail1_frame_r", CubeListBuilder.create()
-                .texOffs(140, 229).addBox(-0.5F, -0.5F, 0.0F, 1.0F, 1.0F, 8.0F) // rail1_frame_r
-                , PartPose.offsetAndRotation(-5.3F, -3.5F, 26.55F, 1.1342F, -1.5708F, 0.0F));
+                .texOffs(346, 197).addBox(-0.5F, -0.5F, 0.0F, 1.0F, 1.0F, 12.0F) // rail1_frame_r
+                , PartPose.offsetAndRotation(-4.3F, -3.5F, 28.05F, 1.1978F, -1.5708F, 0.0F));
         elevPivot.addOrReplaceChild("rail2_frame_l", CubeListBuilder.create()
-                .texOffs(160, 229).addBox(-0.5F, -0.5F, 0.0F, 1.0F, 1.0F, 8.0F) // rail2_frame_l
-                , PartPose.offsetAndRotation(5.3F, -3.5F, 26.45F, 1.1342F, 1.5708F, 0.0F));
+                .texOffs(374, 197).addBox(-0.5F, -0.5F, 0.0F, 1.0F, 1.0F, 12.0F) // rail2_frame_l
+                , PartPose.offsetAndRotation(4.3F, -3.5F, 27.95F, 1.1978F, 1.5708F, 0.0F));
         elevPivot.addOrReplaceChild("rail2_frame_r", CubeListBuilder.create()
-                .texOffs(180, 229).addBox(-0.5F, -0.5F, 0.0F, 1.0F, 1.0F, 8.0F) // rail2_frame_r
-                , PartPose.offsetAndRotation(12.3F, -3.5F, 26.55F, 1.1342F, -1.5708F, 0.0F));
+                .texOffs(402, 197).addBox(-0.5F, -0.5F, 0.0F, 1.0F, 1.0F, 12.0F) // rail2_frame_r
+                , PartPose.offsetAndRotation(13.3F, -3.5F, 28.05F, 1.1978F, -1.5708F, 0.0F));
         elevPivot.addOrReplaceChild("rail3_frame_l", CubeListBuilder.create()
-                .texOffs(200, 229).addBox(-0.5F, -0.5F, 0.0F, 1.0F, 1.0F, 8.0F) // rail3_frame_l
-                , PartPose.offsetAndRotation(22.9F, -3.5F, 26.45F, 1.1342F, 1.5708F, 0.0F));
+                .texOffs(430, 197).addBox(-0.5F, -0.5F, 0.0F, 1.0F, 1.0F, 12.0F) // rail3_frame_l
+                , PartPose.offsetAndRotation(21.9F, -3.5F, 27.95F, 1.1978F, 1.5708F, 0.0F));
         elevPivot.addOrReplaceChild("rail3_frame_r", CubeListBuilder.create()
-                .texOffs(220, 229).addBox(-0.5F, -0.5F, 0.0F, 1.0F, 1.0F, 8.0F) // rail3_frame_r
-                , PartPose.offsetAndRotation(29.9F, -3.5F, 26.55F, 1.1342F, -1.5708F, 0.0F));
+                .texOffs(458, 197).addBox(-0.5F, -0.5F, 0.0F, 1.0F, 1.0F, 12.0F) // rail3_frame_r
+                , PartPose.offsetAndRotation(30.9F, -3.5F, 28.05F, 1.1978F, -1.5708F, 0.0F));
         return LayerDefinition.create(mesh, 512, 512);
     }
 
@@ -336,7 +341,8 @@ public class S125LauncherModel {
      * @param stage       assembly stage 0..3 (1 base plate, 2 rotating node, 3 elevating beam with rails)
      * @param baseYawDeg  yaw of the whole launcher in degrees
      * @param turretYawDeg yaw of the rotating node relative to the base, degrees
-     * @param pitchDeg    elevation of the beam in degrees (positive = rails go up at the front, +Z)
+     * @param pitchDeg    elevation of the beam in degrees (positive = rails go up at the front, +Z);
+     *                    with four 5V27 loaded keep it at 0..70 (at 75 the booster fins reach the ring gear)
      */
     public void setupAnim(int stage, float baseYawDeg, float turretYawDeg, float pitchDeg) {
         this.base.visible = stage >= 1;

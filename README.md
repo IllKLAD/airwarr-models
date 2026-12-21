@@ -22,7 +22,7 @@
 |---|---|---|
 | 01 | Oerlikon Revolver Gun Mk3 | ✅ готово (146 кубов, 36 частей) |
 | 02 | S-125 Launcher 5П73 | ✅ готово (156 кубов, 60 частей) |
-| 03 | Neva 5V27 Missile | ⏳ |
+| 03 | Neva 5V27 Missile + Booster | ✅ готово (`NevaMissileModel` 66 кубов, `NevaBoosterModel` 40 кубов, общая текстура) |
 | 04 | NASAMS Launcher | ⏳ |
 | 05 | AIM-120A Missile | ⏳ |
 | 06 | Mk70 PDS | ⏳ |
@@ -49,6 +49,18 @@
 | 27 | Orlan-10 (без фото) | ⏳ |
 
 AN/TPY-2 уже готов в моде, здесь его нет.
+
+### Ракеты 5В27 на пусковой 5П73
+
+`tools/scene_s125.py` собирает обе модели из их Java-классов, ставит 4 ракеты на направляющие и проверяет,
+что ракеты ни во что не врезаются (углы 0…70°). Результат: `models/03_Neva_5V27_Missile/preview/on_launcher.png`.
+Посадка ракеты в моде (в пространстве модели пусковой, после поворотов base/turret):
+
+```
+translate(RAIL_X_PX[i], PIVOT_Y_PX, 0)  ->  xRot(pitch)  ->  translate(0, MISSILE_AXIS_Y_PX - NevaMissileModel.AXIS_Y_PX, 0)
+```
+
+С ракетами угол подъёма держать в пределах 0…70°: на 75° стабилизаторы бустера касаются зубчатого венца.
 
 ## Сборка и проверки
 

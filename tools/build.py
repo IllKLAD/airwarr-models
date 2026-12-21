@@ -54,9 +54,10 @@ if __name__ == '__main__':
         len(MODEL.boxes), len(MODEL.order) - 1, UV, UV, MODEL.uv_usage()))
     print('texture ->', MODEL.texture, tex.size)
     if '--java' in sys.argv:
-        with open(os.path.join(out, MODEL.class_name + '.java'), 'w', encoding='utf-8') as f:
-            f.write(MODEL.emit_java())
-        print('java    ->', MODEL.class_name + '.java')
+        for _m in [MODEL] + list(globals().get('EXTRA_MODELS', [])):
+            with open(os.path.join(out, _m.class_name + '.java'), 'w', encoding='utf-8') as f:
+                f.write(_m.emit_java())
+            print('java    ->', _m.class_name + '.java')
 '''
     head = ('#!/usr/bin/env python3\n# -*- coding: utf-8 -*-\n'
             '# %s\n'
@@ -69,31 +70,36 @@ if __name__ == '__main__':
         '\n'.join(lines).replace('# -*- coding: utf-8 -*-\n', '') + main
 
 
-def compile_and_dump(java_path, class_name, poses, workdir):
+def compile_and_dump(java_paths, jobs, workdir):
+    """java_paths: all generated classes; jobs: list of (class_name, poses) to dump."""
     stub_out = os.path.join(workdir, 'stubs')
     os.makedirs(stub_out, exist_ok=True)
     stubs = [os.path.join(dp, f) for dp, _, fs in os.walk(STUB_SRC) for f in fs if f.endswith('.java')]
     pkg_dir = os.path.join(workdir, 'src', 'com', 'airwarr', 'client', 'model')
     os.makedirs(pkg_dir, exist_ok=True)
-    shutil.copy(java_path, pkg_dir)
+    for jp in java_paths:
+        shutil.copy(jp, pkg_dir)
     cmd = ['javac', '-Xlint:all', '-Werror', '--release', '21', '-d', stub_out] + stubs + \
-          [os.path.join(pkg_dir, os.path.basename(java_path))]
+          [os.path.join(pkg_dir, os.path.basename(jp)) for jp in java_paths]
     r = subprocess.run(cmd, capture_output=True, text=True)
     errs = '\n'.join(l for l in (r.stdout + r.stderr).splitlines() if 'JAVA_TOOL_OPTIONS' not in l and '_JAVA_OPTIONS' not in l)
     if r.returncode != 0:
         print(errs)
         raise SystemExit('javac failed')
     print('javac OK (Java 21, -Xlint:all -Werror, against Minecraft 1.21.1 API stubs)')
-    dumps = {}
-    for name, args in poses.items():
-        out = os.path.join(workdir, 'dump_%s.json' % name)
-        r = subprocess.run(['java', '-cp', stub_out, 'airwarr.tools.Dump', 'com.airwarr.client.model.' + class_name, out] +
-                           [str(a) for a in args], capture_output=True, text=True)
-        if r.returncode != 0:
-            print(r.stdout, r.stderr)
-            raise SystemExit('dump failed')
-        dumps[name] = preview.load_tree(out)
-    return dumps
+    all_dumps = {}
+    for class_name, poses in jobs:
+        dumps = {}
+        for name, args in poses.items():
+            out = os.path.join(workdir, 'dump_%s_%s.json' % (class_name, name))
+            r = subprocess.run(['java', '-cp', stub_out, 'airwarr.tools.Dump', 'com.airwarr.client.model.' + class_name,
+                                out] + [str(a) for a in args], capture_output=True, text=True)
+            if r.returncode != 0:
+                print(r.stdout, r.stderr)
+                raise SystemExit('dump failed')
+            dumps[name] = preview.load_tree(out)
+        all_dumps[class_name] = dumps
+    return all_dumps
 
 
 def uv_sheet(model, tex):
@@ -109,43 +115,7 @@ def uv_sheet(model, tex):
     return bg.convert('RGB')
 
 
-def main(model_dir):
-    model_dir = os.path.abspath(model_dir)
-    mod, src_path = load_model(model_dir)
-    m = mod.MODEL
-    m.layout()
-    tex = m.paint()
-    tex_path = os.path.join(model_dir, m.texture)
-    tex.save(tex_path)
-    java_path = os.path.join(model_dir, m.class_name + '.java')
-    with open(java_path, 'w', encoding='utf-8') as f:
-        f.write(m.emit_java())
-    gen_path = os.path.join(model_dir, m.script)
-    with open(gen_path, 'w', encoding='utf-8') as f:
-        f.write(standalone_script(src_path, m))
-    print('%s: %d cubes, %d parts, UV rows used %.0f/512, 0 overlaps' % (
-        m.class_name, len(m.boxes), len(m.order) - 1, m.uv_usage()))
-
-    # the standalone script must reproduce the same PNG
-    with tempfile.TemporaryDirectory() as td:
-        shutil.copy(gen_path, td)
-        r = subprocess.run([sys.executable, '-I', os.path.join(td, m.script), '--java'], capture_output=True, text=True)
-        if r.returncode != 0:
-            print(r.stdout, r.stderr)
-            raise SystemExit('standalone script failed')
-        a = Image.open(os.path.join(td, m.texture)).tobytes()
-        assert a == tex.tobytes(), 'standalone PNG differs'
-        assert open(os.path.join(td, m.class_name + '.java')).read() == open(java_path).read(), 'standalone java differs'
-    print('standalone %s reproduces PNG + Java byte-for-byte' % m.script)
-
-    poses = getattr(mod, 'POSES', {'hero': []})
-    with tempfile.TemporaryDirectory() as wd:
-        dumps = compile_and_dump(java_path, m.class_name, poses, wd)
-        keep = os.environ.get('AW_DUMP_DIR')
-        if keep:
-            os.makedirs(keep, exist_ok=True)
-            for f in glob.glob(os.path.join(wd, 'dump_*.json')):
-                shutil.copy(f, keep)
+def check_and_render(m, dumps, poses, tex, prev, suffix):
     hero = dumps['hero']
     assert hero['cubes'] == len(m.boxes), (hero['cubes'], len(m.boxes))
     # ground: nothing below Y = 0 in any pose, and the model stands on Y = 0
@@ -154,8 +124,8 @@ def main(model_dir):
         assert lo[1] > -1e-3, ('%s: geometry below ground, world min Y = %.3f px' % (name, lo[1]))
     lo, hi = preview.bounds(hero)
     assert abs(lo[1]) < 1e-3, ('model does not stand on Y = 0', lo[1])
-    print('ground OK: min Y = 0 in hero pose, nothing below Y = 0 in %d poses; hero size %.1f x %.1f x %.1f px (X/Y/Z)' % (
-        len(dumps), hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]))
+    print('%s ground OK: min Y = 0 in hero pose, nothing below Y = 0 in %d poses; hero size %.1f x %.1f x %.1f px (X/Y/Z)' % (
+        m.class_name, len(dumps), hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]))
     labels = {}
     for b in m.boxes:
         labels.setdefault(b.part, []).append(b.label)
@@ -165,33 +135,81 @@ def main(model_dir):
             print('  Z-FIGHT %s: %s/%s and %s/%s share %.2f px^2' % (
                 name, ca[0], labels[ca[0]][ca[1]], cb[0], labels[cb[0]][cb[1]], area))
         assert not hits, '%d z-fighting face pairs in pose %s' % (len(hits), name)
-    print('Z-fighting OK: no coplanar overlapping same-facing faces in %d poses' % len(dumps))
+    print('%s Z-fighting OK: no coplanar overlapping same-facing faces in %d poses' % (m.class_name, len(dumps)))
 
-    prev = os.path.join(model_dir, 'preview')
-    os.makedirs(prev, exist_ok=True)
     views = [(35, 24, 'front 3/4'), (-35, 24, 'front 3/4'), (145, 24, 'rear 3/4'), (-90, 10, 'side')]
-    # common framing for all views of the hero pose
     _, fit = preview.render(hero, tex, 35, 24, size=(900, 700), ss=1)
     imgs = []
     for yaw, pitch, name in views:
         im, _ = preview.render(hero, tex, yaw, pitch, size=(900, 700), fit=fit)
-        imgs.append(preview.label(im, '%s  (yaw %d, pitch %d)' % (name, yaw, pitch)))
-    sheet = preview.grid(imgs, 2)
-    sheet.save(os.path.join(prev, 'views_4.png'))
+        imgs.append(preview.label(im, '%s%s  (yaw %d, pitch %d)' % (suffix and m.class_name + '  ', name, yaw, pitch)))
+    preview.grid(imgs, 2).save(os.path.join(prev, 'views_4%s.png' % suffix))
     stage_names = [k for k in poses if k.startswith('stage')]
     if stage_names:
         st = []
         for k in stage_names:
             im, _ = preview.render(dumps[k], tex, 35, 24, size=(600, 480), fit=(fit[0], fit[1] * 600 / 900))
             st.append(preview.label(im, k + '  ' + str(poses[k]), size=18))
-        preview.grid(st, len(st)).save(os.path.join(prev, 'stages.png'))
+        preview.grid(st, len(st)).save(os.path.join(prev, 'stages%s.png' % suffix))
     extra = [k for k in poses if k not in stage_names and k != 'hero']
     if extra:
         ex = []
         for k in extra:
             im, _ = preview.render(dumps[k], tex, 40, 20, size=(900, 700), fit=fit)
-            ex.append(preview.label(im, 'setupAnim' + str(tuple(poses[k]))))
-        preview.grid(ex, len(ex)).save(os.path.join(prev, 'poses.png'))
+            ex.append(preview.label(im, k + ': ' + ' '.join(str(a) for a in poses[k])))
+        preview.grid(ex, len(ex)).save(os.path.join(prev, 'poses%s.png' % suffix))
+
+
+def main(model_dir):
+    model_dir = os.path.abspath(model_dir)
+    mod, src_path = load_model(model_dir)
+    m = mod.MODEL
+    extras = list(getattr(mod, 'EXTRA_MODELS', []))
+    m.layout()
+    for e in extras:
+        assert set(map(id, e.boxes)) <= set(map(id, m.boxes)), 'extra models must share boxes of MODEL'
+    tex = m.paint()
+    tex.save(os.path.join(model_dir, m.texture))
+    java_paths = []
+    for mm in [m] + extras:
+        jp = os.path.join(model_dir, mm.class_name + '.java')
+        with open(jp, 'w', encoding='utf-8') as f:
+            f.write(mm.emit_java())
+        java_paths.append(jp)
+        print('%s: %d cubes, %d parts' % (mm.class_name, len(mm.boxes), len(mm.order) - 1))
+    print('UV: %d islands, rows used %.0f/512, 0 overlaps, texture %s' % (len(m.boxes), m.uv_usage(), m.texture))
+    gen_path = os.path.join(model_dir, m.script)
+    with open(gen_path, 'w', encoding='utf-8') as f:
+        f.write(standalone_script(src_path, m))
+
+    # the standalone script must reproduce the same PNG and Java
+    with tempfile.TemporaryDirectory() as td:
+        shutil.copy(gen_path, td)
+        r = subprocess.run([sys.executable, '-I', os.path.join(td, m.script), '--java'], capture_output=True, text=True)
+        if r.returncode != 0:
+            print(r.stdout, r.stderr)
+            raise SystemExit('standalone script failed')
+        a = Image.open(os.path.join(td, m.texture)).tobytes()
+        assert a == tex.tobytes(), 'standalone PNG differs'
+        for jp in java_paths:
+            assert open(os.path.join(td, os.path.basename(jp))).read() == open(jp).read(), 'standalone java differs'
+    print('standalone %s reproduces PNG + Java byte-for-byte' % m.script)
+
+    jobs = [(m.class_name, getattr(mod, 'POSES', {'hero': []}))]
+    for e in extras:
+        jobs.append((e.class_name, getattr(e, 'poses', {'hero': []})))
+    with tempfile.TemporaryDirectory() as wd:
+        dumps = compile_and_dump(java_paths, jobs, wd)
+        keep = os.environ.get('AW_DUMP_DIR')
+        if keep:
+            os.makedirs(keep, exist_ok=True)
+            for f in glob.glob(os.path.join(wd, 'dump_*.json')):
+                shutil.copy(f, keep)
+
+    prev = os.path.join(model_dir, 'preview')
+    os.makedirs(prev, exist_ok=True)
+    for i, (mm, (cn, poses)) in enumerate(zip([m] + extras, jobs)):
+        check_and_render(mm, dumps[cn], poses, tex, prev, '' if i == 0 else '_' + cn)
     uv_sheet(m, tex).save(os.path.join(prev, 'uv_layout.png'))
     print('previews ->', prev)
 

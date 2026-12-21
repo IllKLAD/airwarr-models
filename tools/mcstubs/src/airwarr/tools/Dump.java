@@ -19,13 +19,27 @@ public class Dump {
         LayerDefinition layer = (LayerDefinition) cls.getMethod("createBodyLayer").invoke(null);
         ModelPart root = layer.bakeRoot();
         Object model = cls.getConstructor(ModelPart.class).newInstance(root);
+        // tokens "method:value" call a one-argument method (e.g. setBoosterVisible:false); the rest go to setupAnim
+        java.util.List<String> pos = new java.util.ArrayList<>();
+        for (int i = 2; i < a.length; i++) {
+            int c = a[i].indexOf(':');
+            if (c > 0) {
+                String name = a[i].substring(0, c), val = a[i].substring(c + 1);
+                Method m1 = null;
+                for (Method m : cls.getMethods()) if (m.getName().equals(name) && m.getParameterCount() == 1) m1 = m;
+                if (m1 == null) throw new IllegalArgumentException("no method " + name);
+                m1.invoke(model, parse(m1.getParameterTypes()[0], val));
+            } else {
+                pos.add(a[i]);
+            }
+        }
         Method anim = null;
         for (Method m : cls.getMethods()) if (m.getName().equals("setupAnim")) anim = m;
         if (anim != null) {
             Class<?>[] pt = anim.getParameterTypes();
             Object[] args = new Object[pt.length];
             for (int i = 0; i < pt.length; i++) {
-                String s = i + 2 < a.length ? a[i + 2] : "0";
+                String s = i < pos.size() ? pos.get(i) : "0";
                 if (pt[i] == int.class) args[i] = (int) Double.parseDouble(s);
                 else if (pt[i] == float.class) args[i] = Float.parseFloat(s);
                 else if (pt[i] == boolean.class) args[i] = Boolean.parseBoolean(s);
@@ -34,11 +48,23 @@ public class Dump {
             }
             anim.invoke(model, args);
         }
+        dump(layer, root, a[1]);
+    }
+
+    static Object parse(Class<?> t, String s) {
+        if (t == int.class) return (int) Double.parseDouble(s);
+        if (t == float.class) return Float.parseFloat(s);
+        if (t == boolean.class) return Boolean.parseBoolean(s);
+        if (t == double.class) return Double.parseDouble(s);
+        throw new IllegalArgumentException("unsupported parameter " + t);
+    }
+
+    static void dump(LayerDefinition layer, ModelPart root, String out) throws Exception {
         StringBuilder sb = new StringBuilder();
         sb.append("{\"tex\":[").append(layer.texWidth).append(',').append(layer.texHeight).append("],\"cubes\":")
           .append(root.cubeCount()).append(",\"root\":");
         root.dump("root", sb);
         sb.append('}');
-        Files.writeString(Path.of(a[1]), sb.toString(), StandardCharsets.UTF_8);
+        Files.writeString(Path.of(out), sb.toString(), StandardCharsets.UTF_8);
     }
 }

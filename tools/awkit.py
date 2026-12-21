@@ -161,7 +161,7 @@ FONT = {
     '0': ["111", "101", "101", "101", "111"], '1': ["010", "110", "010", "010", "111"],
     '2': ["110", "001", "010", "100", "111"], '3': ["110", "001", "010", "001", "110"],
     '4': ["101", "101", "111", "001", "001"], '5': ["111", "100", "110", "001", "110"],
-    '6': ["011", "100", "111", "101", "111"], '7': ["111", "001", "010", "010", "010"],
+    '6': ["011", "100", "111", "101", "111"], '7': ["111", "001", "001", "010", "010"],
     '8': ["111", "101", "111", "101", "111"], '9': ["111", "101", "111", "001", "110"],
     '-': ["000", "000", "111", "000", "000"], '/': ["001", "001", "010", "100", "100"],
     '.': ["0", "0", "0", "0", "1"], ':': ["0", "1", "0", "1", "0"], ' ': ["00", "00", "00", "00", "00"],
@@ -433,6 +433,66 @@ def d_custom(fn):
     return fn
 
 
+def face_coords(b, face, W, H):
+    """Part-local coordinates of every texel centre of a face: returns dict axis -> 2D array (H, W)."""
+    S = SCALE
+    i = (np.arange(W) + 0.5) / S
+    j = (np.arange(H) + 0.5) / S
+    I, J = np.meshgrid(i, j)
+    x0, y0, z0 = b.x, b.y, b.z
+    x1, y1, z1 = b.x + b.w, b.y + b.h, b.z + b.d
+    if face in ('up', 'down'):
+        return {'x': x0 + I, 'z': z1 - J}
+    if face == 'xneg':
+        return {'z': z1 - I, 'y': y0 + J}
+    if face == 'xpos':
+        return {'z': z0 + I, 'y': y0 + J}
+    if face == 'back':
+        return {'x': x0 + I, 'y': y0 + J}
+    return {'x': x1 - I, 'y': y0 + J}       # front
+
+
+def d_zbands(bands):
+    """Paint rings around a body along Z: bands = [(z0, z1, rgb), ...] in part-local Z.  Works on every
+    face whose texels vary with Z, so a ring continues seamlessly over several boxes."""
+    def f(img, rng, b, face):
+        W, H = img.size
+        c = face_coords(b, face, W, H)
+        if 'z' not in c:
+            return
+        a = np.array(img)
+        for (za, zb, rgb) in bands:
+            m = (c['z'] >= za) & (c['z'] < zb)
+            if m.any():
+                base = a[..., :3][m].astype(np.float32)
+                tint = np.array(rgb, np.float32)
+                lum = base.mean(-1, keepdims=True) / 160.0
+                a[..., :3][m] = np.clip(tint * (0.75 + 0.25 * lum), 0, 255).astype(np.uint8)
+        img.paste(Image.fromarray(a, 'RGBA'))
+    f.box_aware = True
+    return f
+
+
+def d_ztext(text, zc, rgb=(20, 20, 22), yc=None, faces=('xpos', 'xneg')):
+    """Text centred at part-local Z = zc on the side faces (reads correctly from both sides)."""
+    def f(img, rng, b, face):
+        if face not in faces:
+            return
+        W, H = img.size
+        tw = text_width(text)
+        if face == 'xpos':
+            cx = (zc - b.z) * SCALE
+        elif face == 'xneg':
+            cx = (b.z + b.d - zc) * SCALE
+        else:
+            return
+        x0 = int(round(cx - tw / 2))
+        y0 = (H - 5) // 2 if yc is None else int(round((yc - b.y) * SCALE - 2.5))
+        draw_text(img, x0, y0, text, rgb)
+    f.box_aware = True
+    return f
+
+
 # --------------------------------------------------------------------------- #
 #  Model table                                                                #
 # --------------------------------------------------------------------------- #
@@ -563,6 +623,30 @@ class Model:
                  mat, deco, label=name)
         return name, L
 
+    def extract(self, part, class_name, title=''):
+        """A second model made of one subtree of this model; it SHARES the Box objects, so both models use
+        the same UV islands and the same texture.  The subtree root is attached to the new root with the
+        accumulated pose (translations only)."""
+        sub = Model(class_name, self.texture, self.script, title=title)
+        chain, n = [], part
+        while n != 'root':
+            chain.append(self.parts[n])
+            n = self.parts[n].parent
+        for p in chain[1:]:
+            assert all(abs(r) < 1e-12 for r in p.rot), 'extract(): ancestors must not be rotated'
+        pos = tuple(sum(p.pos[i] for p in chain) for i in range(3))
+        top = self.parts[part]
+        sub.part(part, 'root', pos=pos, rot_rad=top.rot, field=top.field)
+        keep = {part}
+        for name in self.order:
+            p = self.parts[name]
+            if name != part and p.parent in keep:
+                keep.add(name)
+                sub.part(name, p.parent, pos=p.pos, rot_rad=p.rot, field=p.field)
+        sub.boxes = [b for b in self.boxes if b.part in keep]
+        sub.shared_layout = True
+        return sub
+
     # ----- UV layout -----
     def layout(self):
         """Shelf packer: every box gets its own island.  Asserts 0 overlaps, 0 out of bounds."""
@@ -619,7 +703,10 @@ class Model:
                 arr = paint_base(W, H, b.mat, rng)
                 img = Image.fromarray(arr.astype(np.uint8), 'RGB').convert('RGBA')
                 for fn in b.deco[face]:
-                    fn(img, rng)
+                    if getattr(fn, 'box_aware', False):
+                        fn(img, rng, b, face)
+                    else:
+                        fn(img, rng)
                 tex.paste(img, (int(round(u0 * S)), int(round(v0 * S))))
         tex = dilate(tex, 2)
         return tex
