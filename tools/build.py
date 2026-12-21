@@ -170,6 +170,8 @@ def main(model_dir):
     for e in extras:
         assert set(map(id, e.boxes)) <= set(map(id, m.boxes)), 'extra models must share boxes of MODEL'
     tex = m.paint()
+    for lb, face, fn in m.skipped_deco:
+        print('  note: pattern %s does not fit %s.%s (face too small), base material kept' % (fn, lb, face))
     tex.save(os.path.join(model_dir, m.texture))
     java_paths = []
     for mm in [m] + extras:

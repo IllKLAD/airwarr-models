@@ -27,7 +27,7 @@
 | 05 | AIM-120A AMRAAM | ✅ готово (44 куба, влезает в каналы NASAMS) |
 | 06 | Mk 70 PDS (Mk 41 в контейнере) | ✅ готово (153 куба, 42 части, 4 фазы раскрытия) |
 | 07 | BGM-109 Tomahawk + Mk 106 | ✅ готово (`TomahawkMissileModel` 46 кубов, `TomahawkBoosterModel` 13, крылья со стреловидностью вперёд 16°, влезает в ячейки Mk 41) |
-| 08 | GhostEye MR | ⏳ |
+| 08 | GhostEye MR (RTX) | ✅ готово (130 кубов, поворот ФАР 360° без пересечений, эмиссивные LED) |
 | 09 | VLS Silo | ⏳ |
 | 10 | Kalibr 3M14 | ⏳ |
 | 11 | Trembita Missile | ⏳ |

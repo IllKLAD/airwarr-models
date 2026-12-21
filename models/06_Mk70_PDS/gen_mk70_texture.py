@@ -769,6 +769,7 @@ class Model:
     # ----- texture -----
     def paint(self, seed=1234):
         S = SCALE
+        self.skipped_deco = []
         tex = Image.new('RGBA', (UV * S, UV * S), (0, 0, 0, 0))
         for i, b in enumerate(self.boxes):
             rng = np.random.default_rng(seed + i * 7919)
@@ -780,10 +781,14 @@ class Model:
                 arr = paint_base(W, H, b.mat, rng)
                 img = Image.fromarray(arr.astype(np.uint8), 'RGB').convert('RGBA')
                 for fn in b.deco[face]:
-                    if getattr(fn, 'box_aware', False):
-                        fn(img, rng, b, face)
-                    else:
-                        fn(img, rng)
+                    try:
+                        if getattr(fn, 'box_aware', False):
+                            fn(img, rng, b, face)
+                        else:
+                            fn(img, rng)
+                    except ValueError:
+                        # a pattern that does not fit a tiny face: keep the base material there
+                        self.skipped_deco.append((b.label, face, getattr(fn, '__name__', '?')))
                 tex.paste(img, (int(round(u0 * S)), int(round(v0 * S))))
         tex = dilate(tex, 2)
         return tex
