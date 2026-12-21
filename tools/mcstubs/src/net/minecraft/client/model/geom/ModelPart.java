@@ -59,7 +59,8 @@ public final class ModelPart {
     public void dump(String name, StringBuilder sb) {
         sb.append("{\"name\":\"").append(name).append("\",\"pose\":[")
           .append(x).append(',').append(y).append(',').append(z).append(',')
-          .append(xRot).append(',').append(yRot).append(',').append(zRot).append("],\"visible\":")
+          .append(xRot).append(',').append(yRot).append(',').append(zRot).append("],\"scale\":[")
+          .append(xScale).append(',').append(yScale).append(',').append(zScale).append("],\"visible\":")
           .append(visible).append(",\"cubes\":[");
         for (int i = 0; i < cubes.size(); i++) {
             Cube c = cubes.get(i);

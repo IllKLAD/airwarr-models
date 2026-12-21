@@ -67,7 +67,7 @@ def interior_hits(tree, prefix='missile_on_rail'):
             return
         is_m = is_m or node['name'].startswith(prefix)
         x, y, z, xr, yr, zr = node['pose']
-        M2 = M @ preview.mat4(None, (x, y, z)) @ preview.mat4(preview.rot_zyx(xr, yr, zr))
+        M2 = M @ preview.mat4(None, (x, y, z)) @ preview.mat4(preview.rot_zyx(xr, yr, zr)) @ preview.mat4(np.diag(node.get('scale', (1, 1, 1))))
         for (u, v, cx, cy, cz, w, h, d) in node['cubes']:
             (cubes_m if is_m else cubes_l).append((M2, cx, cy, cz, w, h, d, node['name']))
         for c in node['children']:

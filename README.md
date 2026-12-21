@@ -25,7 +25,7 @@
 | 03 | Neva 5V27 Missile + Booster | ✅ готово (`NevaMissileModel` 66 кубов, `NevaBoosterModel` 40 кубов, общая текстура) |
 | 04 | NASAMS Launcher | ✅ готово (206 кубов, 60 частей, 12 крышек, ракеты в каналах) |
 | 05 | AIM-120A AMRAAM | ✅ готово (44 куба, влезает в каналы NASAMS) |
-| 06 | Mk70 PDS | ⏳ |
+| 06 | Mk 70 PDS (Mk 41 в контейнере) | ✅ готово (153 куба, 42 части, 4 фазы раскрытия) |
 | 07 | Tomahawk Missile | ⏳ |
 | 08 | GhostEye MR | ⏳ |
 | 09 | VLS Silo | ⏳ |

@@ -157,7 +157,7 @@ def check_and_render(m, dumps, poses, tex, prev, suffix):
         for k in extra:
             im, _ = preview.render(dumps[k], tex, 40, 20, size=(900, 700), fit=fit)
             ex.append(preview.label(im, k + ': ' + ' '.join(str(a) for a in poses[k])))
-        preview.grid(ex, len(ex)).save(os.path.join(prev, 'poses%s.png' % suffix))
+        preview.grid(ex, len(ex) if len(ex) <= 2 else 2).save(os.path.join(prev, 'poses%s.png' % suffix))
 
 
 def main(model_dir):

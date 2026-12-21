@@ -572,6 +572,7 @@ class Model:
         self.java_extra = ''         # extra methods
         self.java_constants = ''     # extra public constants (inserted after TEXTURE_FILE)
         self.java_fields_extra = ''  # extra field declarations
+        self.java_render_body = ''   # replaces the body of renderToBuffer when set
         self.java_ctor_extra = ''    # extra constructor statements (e.g. filling ModelPart arrays)
 
     # ----- parts -----
@@ -695,7 +696,13 @@ class Model:
 
     # ----- UV layout -----
     def layout(self):
-        """Shelf packer: every box gets its own island.  Asserts 0 overlaps, 0 out of bounds."""
+        """Every box gets its own island.  Shelf packing first (keeps earlier models' layouts stable); if that
+        does not fit into 512x512, skyline packing.  Asserts 0 overlaps and 0 islands outside 512x512."""
+        if not self._layout_shelf():
+            self._layout_skyline()
+        self.check_uv()
+
+    def _layout_shelf(self):
         items = sorted(self.boxes, key=lambda b: (-math.ceil(b.island[1]), -math.ceil(b.island[0])))
         x = y = 0
         shelf_h = 0
@@ -709,7 +716,24 @@ class Model:
             b.u, b.v = x, y
             x += iw + GUTTER
             shelf_h = max(shelf_h, ih)
-        self.check_uv()
+        return all(b.v + b.island[1] <= UV for b in self.boxes)
+
+    def _layout_skyline(self):
+        """Tallest first, each island at the lowest spot where it fits."""
+        items = sorted(self.boxes, key=lambda b: (-math.ceil(b.island[1]), -math.ceil(b.island[0])))
+        sky = np.zeros(UV, dtype=np.int32)          # first free row per column (gutter included)
+        for b in items:
+            iw = int(math.ceil(b.island[0] - 1e-9))
+            ih = int(math.ceil(b.island[1] - 1e-9))
+            span = iw + GUTTER
+            best = None
+            for x in range(0, UV - iw + 1):
+                y = int(sky[x:min(UV, x + span)].max())
+                if best is None or y < best[1]:
+                    best = (x, y)
+            x, y = best
+            b.u, b.v = x, y
+            sky[x:min(UV, x + span)] = y + ih + GUTTER
 
     def check_uv(self):
         rects = []
@@ -910,7 +934,7 @@ public class %(cls)s {
 %(anim)s
 
     public void renderToBuffer(PoseStack poseStack, VertexConsumer buffer, int packedLight, int packedOverlay) {
-        this.root.render(poseStack, buffer, packedLight, packedOverlay);
+%(render)s
     }
 
     public ModelPart root() {
@@ -919,7 +943,8 @@ public class %(cls)s {
 %(extra)s}
 ''' % dict(pkg=self.package, title=m.title, nb=n_boxes, np=n_parts, tex=m.texture, script=m.script,
            cls=m.class_name, fields=field_lines, ctor='\n'.join(ctor), body=self.body_layer(),
-           anim=m.java_setup_anim.rstrip(), extra=m.java_extra, consts=m.java_constants)
+           anim=m.java_setup_anim.rstrip(), extra=m.java_extra, consts=m.java_constants,
+           render=(m.java_render_body.rstrip() or '        this.root.render(poseStack, buffer, packedLight, packedOverlay);'))
         return src
 
 

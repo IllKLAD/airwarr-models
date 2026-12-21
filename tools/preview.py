@@ -82,7 +82,7 @@ def collect(tree, all_parts=False):
         if not node['visible'] and not all_parts:
             return
         x, y, z, xr, yr, zr = node['pose']
-        M2 = M @ mat4(None, (x, y, z)) @ mat4(rot_zyx(xr, yr, zr))
+        M2 = M @ mat4(None, (x, y, z)) @ mat4(rot_zyx(xr, yr, zr)) @ mat4(np.diag(node.get('scale', (1, 1, 1))))
         for ci, (u, v, cx, cy, cz, w, h, d) in enumerate(node['cubes']):
             centre = (M2 @ np.array([cx + w / 2, cy + h / 2, cz + d / 2, 1.0]))[:3]
             for verts, uvs in cube_polys(u, v, cx, cy, cz, w, h, d):
@@ -339,7 +339,7 @@ def collect_cubes(tree):
         if not node['visible']:
             return
         x, y, z, xr, yr, zr = node['pose']
-        M2 = M @ mat4(None, (x, y, z)) @ mat4(rot_zyx(xr, yr, zr))
+        M2 = M @ mat4(None, (x, y, z)) @ mat4(rot_zyx(xr, yr, zr)) @ mat4(np.diag(node.get('scale', (1, 1, 1))))
         Minv = np.linalg.inv(M2)
         for (u, v, cx, cy, cz, w, h, d) in node['cubes']:
             out.append((Minv, cx, cy, cz, w, h, d))
